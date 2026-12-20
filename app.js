@@ -94,6 +94,9 @@ const INSURERS = [
 ];
 const insurerUrl = n => (INSURERS.find(x => x[0] === n) || [])[1] || '';
 const geoOf = p => { const m = String(p.geo || '').match(/^(-?\d+(?:\.\d+)?),(-?\d+(?:\.\d+)?)$/); return m ? [+m[1], +m[2]] : null; };
+const mids = p => p.members?.length ? p.members : p.member ? [p.member] : []; // 한 기록에 가족 여러 명
+const whoName = p => mids(p).map(memberName).join(', ');
+const hasM = (p, id) => mids(p).includes(id);
 const naverAt = (lat, lng, name) => 'https://map.naver.com/p/search/' + encodeURIComponent(name ? name : lat + ',' + lng) + '?c=' + lng + ',' + lat + ',16,0,0,0,dh';
 const naverMap = p => safeUrl(p.link) && /naver/i.test(p.link) ? p.link : geoOf(p) && !p.area ? naverAt(geoOf(p)[0], geoOf(p)[1], p.title || p.hospital) : 'https://map.naver.com/p/search/' + encodeURIComponent([p.title || p.hospital, p.area].filter(Boolean).join(' '));
 // 바로 길안내: 휴대폰은 네이버 지도 앱 길찾기, 앱이 없거나 컴퓨터면 네이버지도 웹
@@ -110,13 +113,13 @@ function goRoute(r) {
 }
 const F = {
  checkin:[{k:'ctype',l:'종류',t:'select',opts:['기타','맛집','볼거리','병원']},{k:'title',l:'이름',req:1,ph:'예: 할머니 댁, 공원',naver:1},{k:'date',l:'날짜',t:'date',req:1},{k:'geo',l:'위치 (GPS 체크)',t:'geo'},{k:'memo',l:'메모',t:'area'}],
- event:[{k:'title',l:'일정',req:1,ph:'예: 할머니 생신 모임'},{k:'date',l:'날짜',t:'date',req:1},{k:'end',l:'끝나는 날 (여러 날이면)',t:'date'},{k:'time',l:'시간',ph:'예: 오후 6시'},{k:'member',l:'누구 일정 (선택)',t:'member'},{k:'where',l:'어디서',ph:'예: 할머니 댁'},{k:'geo',l:'위치 (GPS 체크)',t:'geo'},{k:'memo',l:'메모',t:'area'}],
+ event:[{k:'title',l:'일정',req:1,ph:'예: 할머니 생신 모임'},{k:'date',l:'날짜',t:'date',req:1},{k:'end',l:'끝나는 날 (여러 날이면)',t:'date'},{k:'time',l:'시간',ph:'예: 오후 6시'},{k:'member',l:'누구 일정 (선택, 여러 명 가능)',t:'member',multi:1},{k:'where',l:'어디서',ph:'예: 할머니 댁'},{k:'geo',l:'위치 (GPS 체크)',t:'geo'},{k:'memo',l:'메모',t:'area'}],
  photo:[{k:'title',l:'제목',req:1,ph:'예: 할머니 생신 잔치'},{k:'date',l:'날짜',t:'date'},{k:'desc',l:'설명',t:'area'},{k:'files',l:'사진·동영상 (여러 개 가능)',t:'files',accept:'image/*,video/*'}],
- health:[{k:'member',l:'누가',t:'member',req:1},{k:'date',l:'진료 날짜',t:'date',req:1},{k:'hospital',l:'병원 이름',req:1,ph:'예: 서울대병원',naver:1},{k:'geo',l:'위치 (GPS 체크)',t:'geo'},{k:'dept',l:'진료과',ph:'예: 정형외과'},{k:'doctorName',l:'진료 의사',ph:'예: 김OO 교수'},{k:'symptom',l:'어디가 아팠나요',t:'area',ph:'증상, 언제부터'},{k:'content',l:'진료 내용',t:'area',ph:'의사 설명, 검사 결과'},{k:'diagnosis',l:'진단',ph:'의사가 말한 병명'},{k:'treatment',l:'처방·치료',t:'area',ph:'받은 약, 주사, 검사'},{k:'next',l:'다음 진료일',t:'date'},{k:'memo',l:'메모',t:'area'},{k:'files',l:'처방전·진단서·검사지 사진',t:'files',accept:'image/*,application/pdf'}],
+ health:[{k:'member',l:'누가 (여러 명 고를 수 있어요)',t:'member',multi:1,req:1},{k:'date',l:'진료 날짜',t:'date',req:1},{k:'hospital',l:'병원 이름',req:1,ph:'예: 서울대병원',naver:1},{k:'geo',l:'위치 (GPS 체크)',t:'geo'},{k:'dept',l:'진료과',ph:'예: 정형외과'},{k:'doctorName',l:'진료 의사',ph:'예: 김OO 교수'},{k:'symptom',l:'어디가 아팠나요',t:'area',ph:'증상, 언제부터'},{k:'content',l:'진료 내용',t:'area',ph:'의사 설명, 검사 결과'},{k:'diagnosis',l:'진단',ph:'의사가 말한 병명'},{k:'treatment',l:'처방·치료',t:'area',ph:'받은 약, 주사, 검사'},{k:'next',l:'다음 진료일',t:'date'},{k:'memo',l:'메모',t:'area'},{k:'files',l:'처방전·진단서·검사지 사진',t:'files',accept:'image/*,application/pdf'}],
  place:[{k:'ptype',l:'종류',t:'select',opts:PLACE_TYPES},{k:'title',l:'이름',req:1,ph:'가게나 장소 이름',naver:1},{k:'area',l:'위치',ph:'예: 부산 해운대구'},{k:'date',l:'다녀온 날',t:'date'},{k:'desc',l:'한 줄 평',t:'area',ph:'추천 메뉴, 꿀팁'},{k:'link',l:'네이버지도 링크 (비워 두면 이름·위치로 자동 검색)',t:'url',ph:'https://naver.me/...'},{k:'geo',l:'위치 (GPS 체크)',t:'geo'},{k:'files',l:'사진',t:'files',accept:'image/*,video/*'}],
  diary:[{k:'date',l:'날짜',t:'date',req:1},{k:'title',l:'제목',req:1,ph:'예: 제주도 가족여행 첫날'},{k:'where',l:'어디서',ph:'예: 제주 서귀포'},{k:'geo',l:'위치 (GPS 체크)',t:'geo'},{k:'desc',l:'무엇을 했나요',t:'area'},{k:'files',l:'사진·동영상',t:'files',accept:'image/*,video/*'},{k:'layout',l:'글 모양',t:'layout'}],
  notice:[{k:'title',l:'제목',req:1,ph:'예: 1월 1일 할머니 댁 모임'},{k:'body',l:'내용',t:'area'},{k:'pin',l:'첫 화면 맨 위에 고정',t:'select',opts:['고정','고정 안 함']}],
- history:[{k:'member',l:'누구',t:'member',req:1},{k:'when',l:'언제',ph:'예: 2019년 3월'},{k:'htype',l:'종류',t:'select',opts:['질병','수술','입원','검사','예방접종','기타']},{k:'title',l:'병명·내용',req:1,ph:'예: 맹장 수술'},{k:'hospital',l:'병원'},{k:'note',l:'메모',t:'area'}],
+ history:[{k:'member',l:'누구 (여러 명 고를 수 있어요)',t:'member',multi:1,req:1},{k:'when',l:'언제',ph:'예: 2019년 3월'},{k:'htype',l:'종류',t:'select',opts:['질병','수술','입원','검사','예방접종','기타']},{k:'title',l:'병명·내용',req:1,ph:'예: 맹장 수술'},{k:'hospital',l:'병원'},{k:'note',l:'메모',t:'area'}],
  insurance:[{k:'member',l:'누구 보험',t:'member',req:1},{k:'company',l:'보험사',t:'select',add:'insurance',opts:INSURERS.map(x => x[0])},{k:'title',l:'상품명',req:1,ph:'예: 무배당 실손의료비보험'},{k:'policyNo',l:'증권번호 (선택)'},{k:'phone',l:'보험사 전화'},{k:'claimUrl',l:'보험 청구 페이지 주소 (선택, 없으면 보험사 홈페이지)',t:'url'},{k:'memo',l:'보장 내용 메모',t:'area'},{k:'files',l:'약관·증권 (PDF, 사진)',t:'files',accept:'application/pdf,image/*'}],
  member:[{k:'name',l:'이름',req:1},{k:'relation',l:'호칭',ph:'예: 엄마·할머니'},{k:'birth',l:'생년월일 (숫자 8자리)',t:'birth',ph:'예: 19500320'},{k:'blood',l:'혈액형',t:'select',opts:['','A','B','O','AB','A+','A-','B+','B-','O+','O-','AB+','AB-','모름']},{k:'allergy',l:'알레르기 (약, 음식)',t:'area',ph:'없으면 "없음"'},{k:'conditions',l:'지병·과거 수술',t:'area',ph:'예: 고혈압, 당뇨, 2019년 맹장 수술'},{k:'meds',l:'지금 먹는 약',t:'area'},{k:'doctor',l:'다니는 병원·주치의',t:'area'},{k:'contact',l:'보호자 연락처',t:'area',ph:'이름과 전화번호'},{k:'notice',l:'의사에게 꼭 알릴 것',t:'area'}]
 };
@@ -182,9 +185,9 @@ function calItems(day) {
   const out = [], md = day.slice(5);
   for (const p of posts) {
     if (p.kind === 'event' && p.date && day >= p.date && day <= (p.end && p.end >= p.date ? p.end : p.date))
-      out.push({ c: 'ev', t: p.title, s: [p.time, p.where, p.member ? memberName(p.member) : '', p.weather ? wxOf(p.weather.code)[1] + ' ' + p.weather.tmin + '°/' + p.weather.tmax + '°' : ''].filter(Boolean).join(' · '), id: p.id, memo: p.memo || '', rt: p.where || geoOf(p) ? { n: p.where || p.title, ll: geoOf(p) } : null });
+      out.push({ c: 'ev', t: p.title, s: [p.time, p.where, whoName(p), p.weather ? wxOf(p.weather.code)[1] + ' ' + p.weather.tmin + '°/' + p.weather.tmax + '°' : ''].filter(Boolean).join(' · '), id: p.id, memo: p.memo || '', rt: p.where || geoOf(p) ? { n: p.where || p.title, ll: geoOf(p) } : null });
     if (p.kind === 'post' && p.cal?.date === day) { const pl = (p.html || '').match(/class="w-place"[^>]*><b>📍\s*([^<]+)</u); out.push({ c: 'ev', t: '✏️ ' + p.title, s: [p.cal.time, p.author].filter(Boolean).join(' · '), open: p.id, rt: pl ? { n: pl[1].replace(/&amp;/g, '&').trim(), ll: null } : null }); }
-    if (p.kind === 'health' && p.next === day) out.push({ c: 'hp', t: '🏥 ' + memberName(p.member) + ' 진료', s: p.hospital || '', rt: p.hospital ? { n: p.hospital, ll: llOf(p) } : null });
+    if (p.kind === 'health' && p.next === day) out.push({ c: 'hp', t: '🏥 ' + whoName(p) + ' 진료', s: p.hospital || '', rt: p.hospital ? { n: p.hospital, ll: llOf(p) } : null });
   }
   for (const m of members) if (m.birth && m.birth.slice(5) === md) {
     const age = +day.slice(0, 4) - +m.birth.slice(0, 4);
@@ -309,7 +312,7 @@ let mapCat = 'all', mapObj = null, mapKind = '', mapMarkers = [], mapLoading = n
 const catOf = p => p.kind === 'health' ? '병원' : p.kind === 'checkin' ? (p.ctype || '기타') : ['맛집','카페'].includes(p.ptype) ? '맛집' : ['볼거리','여행지','숙소'].includes(p.ptype) ? '볼거리' : '기타';
 const CAT_COLOR = {맛집:'#d9789a', 볼거리:'#5a8fb8', 병원:'#8a5fb0', 기타:'#c99a3e'};
 const CAT_EMOJI = {맛집:'🍽️', 볼거리:'🏞️', 병원:'🏥', 기타:'📍'};
-const mapPoints = () => posts.filter(p => ['place','health','checkin'].includes(p.kind) && geoOf(p)).map(p => ({ p, ll: geoOf(p), cat: catOf(p), name: p.kind === 'health' ? (p.hospital || '병원') + ' · ' + memberName(p.member) : p.title }));
+const mapPoints = () => posts.filter(p => ['place','health','checkin'].includes(p.kind) && geoOf(p)).map(p => ({ p, ll: geoOf(p), cat: catOf(p), name: p.kind === 'health' ? (p.hospital || '병원') + ' · ' + whoName(p) : p.title }));
 const loadScript = src => new Promise((ok, no) => { const s = document.createElement('script'); s.src = src; s.onload = ok; s.onerror = no; document.head.appendChild(s); });
 function loadMapLib() {
   if (mapLoading) return mapLoading;
@@ -394,7 +397,7 @@ function renderHome() {
   const md = s => { if (!s) return ''; const [,m,d] = s.split('-'); return Number(m) + '월 ' + Number(d) + '일'; };
   const tiles = [
     ['#album', 'photo', '#fbe3e3', '사진·글', '글 ' + posts.filter(p => p.kind === 'post').length + '개'],
-    ['#health', 'health', '#efe1f0', '건강·병원', nextVisit ? md(nextVisit.next) + ' ' + memberName(nextVisit.member) + ' 진료' : '기록 ' + cnt('health') + '건'],
+    ['#health', 'health', '#efe1f0', '건강·병원', nextVisit ? md(nextVisit.next) + ' ' + whoName(nextVisit) + ' 진료' : '기록 ' + cnt('health') + '건'],
     ['#places', 'place', '#f8ead9', '맛집·볼거리', '추천 ' + cnt('place') + '곳'],
     ['#diary', 'diary', '#e3ebf2', '우리 기록', lastDiary ? lastDiary.title : '첫 기록을 남겨 보세요'],
     ['#map', 'map', '#e2efe6', '가족 지도', '체크 포인트 ' + mapPoints().length + '곳']
@@ -403,7 +406,7 @@ function renderHome() {
   const recent = sortByDate(posts.filter(p => FEED_KINDS.includes(p.kind) && p.kind !== 'notice')).slice(0, 6);
   $('#feed').innerHTML = recent.length ? recent.map(p => {
     const m = firstImage(p);
-    const title = p.kind === 'health' ? memberName(p.member) + ' · ' + (p.hospital||'') : p.title;
+    const title = p.kind === 'health' ? whoName(p) + ' · ' + (p.hospital||'') : p.title;
     return `<div class="item"${p.kind === 'post' ? ` data-open="${esc(p.id)}" style="cursor:pointer"` : ''}>${m && p.kind!=='health' ? `<img src="${esc(src(m))}" alt="" loading="lazy" data-v="${esc(m.path)}">` : `<div class="ph">${esc(KIND[p.kind].slice(0,2))}</div>`}
     <div><span class="tag ${p.kind==='health'?'h':''}">${esc(KIND[p.kind])}</span><h3 style="margin-top:6px">${esc(title)}</h3><p class="meta">${esc(fmtDate(p.date))}${by(p)}</p>${wxHtml(p)}</div></div>`;
   }).join('') : emptyBox('아직 올라온 소식이 없어요', '아래 가운데 + 버튼으로 첫 기록을 남겨 보세요. 사진·영상은 "사진" 메뉴의 드라이브 폴더에 올려요.', 'diary');
@@ -497,9 +500,9 @@ function renderHealth() {
   const who = id => healthM === 'all' || id === healthM;
   const el = $('#healthList');
   if (healthTab === 'visits') {
-    const list = sortByDate(posts.filter(p => p.kind === 'health' && who(p.member)));
+    const list = sortByDate(posts.filter(p => p.kind === 'health' && mids(p).some(who)));
     el.innerHTML = list.length ? '<div class="grid">' + list.map(p => `<article class="card">${firstImage(p) ? mediaHtml([firstImage(p)], 'cover') : ''}<div class="body">
-      <span><span class="tag h">${esc(memberName(p.member))}</span></span>
+      <span><span class="tag h">${esc(whoName(p))}</span></span>
       <h3>${esc(p.hospital)}${p.dept ? ' · ' + esc(p.dept) : ''}</h3>
       <p class="meta">${esc(fmtDate(p.date))}${p.doctorName ? ' · ' + esc(p.doctorName) : ''}${by(p)}</p>${wxHtml(p)}${ninfoHtml(p)}${p.hospital ? `<div>${routeBtn(p.hospital, llOf(p))}</div>` : ''}
       ${p.symptom ? `<div><b>아픈 곳</b> ${esc(p.symptom)}</div>` : ''}
@@ -513,7 +516,7 @@ function renderHealth() {
   } else if (healthTab === 'history') {
     const ms = members.filter(m => who(m.id));
     el.innerHTML = ms.map(m => {
-      const rows = posts.filter(p => p.kind === 'history' && p.member === m.id).sort((a,b) => (b.when||'').localeCompare(a.when||''));
+      const rows = posts.filter(p => p.kind === 'history' && hasM(p, m.id)).sort((a,b) => (b.when||'').localeCompare(a.when||''));
       return `<div class="memtitle"><h3>${emojiOf(m)} ${esc(m.name)}</h3><span>${esc(m.relation||'')}</span></div>` + (rows.length
         ? `<div class="scroll"><table class="hist stack"><thead><tr><th>언제</th><th>종류</th><th>병명·내용</th><th>병원</th><th>메모</th><th></th></tr></thead><tbody>${rows.map(p => `<tr><td>${esc(p.when||'')}</td><td>${esc(p.htype||'')}</td><td><b>${esc(p.title)}</b></td><td>${esc(p.hospital||'')}</td><td>${esc(p.note||'')}</td><td><button type="button" class="ghost small" data-edit="${esc(p.id)}">수정</button> <button type="button" class="ghost small" data-del="${esc(p.id)}">삭제</button></td></tr>`).join('')}</tbody></table></div>`
         : `<p class="meta">아직 적은 병력이 없어요. <button type="button" class="ghost small" data-addfor="history:${esc(m.id)}">병력 추가</button></p>`);
@@ -540,8 +543,8 @@ function renderEmergency() {
   chips($('#emFilter'), members.map(m => [m.id, m.name]), emM, 'emf');
   const m = members.find(x => x.id === emM);
   const v = (x, alert) => x ? `<dd class="${alert?'alert':''}">${esc(x)}</dd>` : '<dd class="blank">아직 안 적었어요</dd>';
-  const hist = sortByDate(posts.filter(p => p.kind === 'health' && p.member === m.id)).slice(0, 5);
-  const pastHist = posts.filter(p => p.kind === 'history' && p.member === m.id).sort((a,b) => (b.when||'').localeCompare(a.when||''));
+  const hist = sortByDate(posts.filter(p => p.kind === 'health' && hasM(p, m.id))).slice(0, 5);
+  const pastHist = posts.filter(p => p.kind === 'history' && hasM(p, m.id)).sort((a,b) => (b.when||'').localeCompare(a.when||''));
   const ins = posts.filter(p => p.kind === 'insurance' && p.member === m.id);
   $('#emCard').innerHTML = `<div class="ecard" id="ecard">
    <div class="name"><div><h2 style="font-size:clamp(34px,6vw,52px)">${emojiOf(m)} ${esc(m.name)}</h2><p class="meta" style="font-size:17px;margin:6px 0 0">${esc([m.relation, m.birth ? fmtDate(m.birth) + ' 생 (' + age(m.birth) + ')' : ''].filter(Boolean).join(' · '))}</p></div>
@@ -563,10 +566,10 @@ function renderEmergency() {
   </div>`;
 }
 function emText(m) {
-  const hist = sortByDate(posts.filter(p => p.kind === 'health' && p.member === m.id)).slice(0, 5);
+  const hist = sortByDate(posts.filter(p => p.kind === 'health' && hasM(p, m.id))).slice(0, 5);
   const L = [['이름', m.name + (m.birth ? ' (' + fmtDate(m.birth) + ' 생, ' + age(m.birth) + ')' : '')], ['혈액형', m.blood], ['알레르기', m.allergy], ['지병·과거 수술', m.conditions], ['지금 먹는 약', m.meds], ['다니는 병원·주치의', m.doctor], ['보호자 연락처', m.contact], ['의사에게 꼭 알릴 것', m.notice]];
   return '[응급 의료 정보]\n' + L.map(([a,b]) => a + ': ' + (b || '-')).join('\n') + (hist.length ? '\n\n[최근 병원 기록]\n' + hist.map(p => '- ' + fmtDate(p.date) + ' ' + (p.hospital||'') + (p.dept ? ' ' + p.dept : '') + (p.doctorName ? ' ' + p.doctorName : '') + (p.diagnosis ? ' / ' + p.diagnosis : '') + (p.treatment ? ' / ' + p.treatment : '')).join('\n') : '')
-    + (() => { const h = posts.filter(p => p.kind === 'history' && p.member === m.id); return h.length ? '\n\n[과거 병력]\n' + h.map(p => '- ' + (p.when||'') + ' ' + (p.htype||'') + ' ' + p.title).join('\n') : ''; })();
+    + (() => { const h = posts.filter(p => p.kind === 'history' && hasM(p, m.id)); return h.length ? '\n\n[과거 병력]\n' + h.map(p => '- ' + (p.when||'') + ' ' + (p.htype||'') + ' ' + p.title).join('\n') : ''; })();
 }
 function rateBox(p) {
   const rs = ratings.filter(r => r.post_id === p.id);
@@ -643,6 +646,8 @@ function fieldHtml(f, val) {
     return `<label for="${id}">${f.l}${r}</label><div class="addsel"><select id="${id}">${opts.map(o => `<option value="${esc(o)}"${o===val?' selected':''}>${esc(o||'선택 안 함')}</option>`).join('')}</select><button type="button" class="ghost small" data-addopt="${id}">＋ 항목 추가</button></div><div class="addopt" id="${id}_add" hidden><input type="text" maxlength="30" placeholder="추가할 이름 (예: 우체국보험)" aria-label="추가할 항목 이름"><button type="button" class="small" data-addok="${id}">추가</button></div>`;
   }
   if (f.t === 'select') return `<label for="${id}">${f.l}${r}<select id="${id}">${f.opts.map(o => `<option value="${esc(o)}"${o===val?' selected':''}>${esc(o||'선택 안 함')}</option>`).join('')}</select></label>`;
+  if (f.t === 'member' && f.multi) { const on = String(val || '').split(',').filter(Boolean);
+    return `<label>${f.l}${r}</label><div class="whopick" role="group" aria-label="${esc(f.l)}">${members.map(m => `<button type="button" class="${on.includes(m.id) ? 'on' : ''}" aria-pressed="${on.includes(m.id)}" data-whopick="${esc(m.id)}" data-for="${id}">${esc(m.name)}</button>`).join('')}${members.length > 1 ? `<button type="button" class="ghost" data-whoall="${id}">모두</button>` : ''}</div><input type="hidden" id="${id}" value="${esc(on.join(','))}">${members.length ? '' : '<p class="err">먼저 "가족" 메뉴에서 가족을 등록해 주세요.</p>'}`; }
   if (f.t === 'member') return `<label for="${id}">${f.l}${r}<select id="${id}"${req}><option value="">가족 선택</option>${members.map(m => `<option value="${esc(m.id)}"${m.id===val?' selected':''}>${esc(m.name)}</option>`).join('')}</select></label>${members.length ? '' : '<p class="err">먼저 "가족" 메뉴에서 가족을 등록해 주세요.</p>'}`;
   if (f.t === 'layout') { const v = val || '뉴스레터'; return `<fieldset class="lay"><legend>${f.l} <small>(빈 줄로 문단을 나누면 사진마다 한 문단씩 붙어요)</small></legend><input type="hidden" id="${id}" value="${esc(v)}">
     <button type="button" data-lay="뉴스레터" aria-pressed="${v === '뉴스레터'}"><span class="lp nl"><i></i><b></b><b></b><i></i></span>뉴스레터형<small>사진 옆에 글</small></button>
@@ -669,6 +674,7 @@ function drawPend() {
 let prefillDate = '', prefill = {}, curNinfo = null;
 function drawFields(data) {
   const d = {...(data||{})};
+  if (d.members?.length) d.member = d.members.join(',');
   if (!data && curKind !== 'member') { d.date = prefillDate || today(); prefillDate = ''; Object.assign(d, prefill); prefill = {}; }
   pendingFiles = []; curNinfo = d.ninfo || null;
   $('#fields').innerHTML = F[curKind].map(f => fieldHtml(f, d[f.k] ?? '')).join('');
@@ -742,13 +748,14 @@ $('#form').addEventListener('submit', async e => {
       for (let i = 0; i < files.length; i++) { $('#prog').textContent = `파일 올리는 중 ${i+1}/${files.length}: ${files[i].name}`; media.push(await uploadFile(files[i])); }
       const ni = $('#f_ninfo'); if (ni) { try { const v = JSON.parse(ni.value || '{}'); if (v && v.name) out.ninfo = v; } catch (err) {} }
       const { title = '', member = '', ...rest } = out; let date = out.date || ''; delete rest.date;
+      const ids = String(member).split(',').filter(Boolean); delete rest.members; if (ids.length > 1) rest.members = ids;
       if (!date && !editing && ['notice','history','insurance'].includes(curKind)) date = today();
       if (WX_KINDS.includes(curKind) && date) {
         const locKey = rest.geo || rest.area || rest.where || '';
         if (editing && editing.weather && editing.date === date && (editing.geo || editing.area || editing.where || '') === locKey) rest.weather = editing.weather;
         else { $('#prog') && ($('#prog').textContent = '그날 날씨 찾는 중…'); const w = await fetchWeather(date, rest); if (w) rest.weather = w; }
       }
-      const row = { kind: curKind, title, date: date || null, member_id: member || null, data: rest, media };
+      const row = { kind: curKind, title, date: date || null, member_id: ids[0] || null, data: rest, media };
       const removed = editing ? (editing.media||[]).filter(m => !media.some(x => x.path === m.path)).map(m => m.path) : [];
       const q = editing ? sb.from('posts').update({...row, edited_at: new Date().toISOString()}).eq('id', editing.id) : sb.from('posts').insert({...row, created_by: me.id, author_name: myName});
       const { error } = await q; if (error) throw error;
@@ -790,6 +797,8 @@ document.addEventListener('click', async e => {
   if (d.cal) { calM += +d.cal; if (calM < 0) { calM = 11; calY--; } if (calM > 11) { calM = 0; calY++; } return renderCalendar(); }
   if (d.day && t.tagName === 'BUTTON') { calSel = d.day; renderCalendar(); setTimeout(() => $('#calQuick input[name=t]')?.focus({ preventScroll: true }), 30); $('#calQuick')?.scrollIntoView({ block: 'nearest', behavior: 'smooth' }); return; }
   if (d.caltoday) { const n = new Date(); calY = n.getFullYear(); calM = n.getMonth(); calSel = today(); return renderCalendar(); }
+  if (d.whopick) { t.classList.toggle('on'); t.setAttribute('aria-pressed', t.classList.contains('on')); const g = t.parentElement; $('#' + d.for).value = [...g.querySelectorAll('[data-whopick].on')].map(x => x.dataset.whopick).join(','); return; }
+  if (d.whoall) { const g = t.parentElement, all = [...g.querySelectorAll('[data-whopick]')], turn = all.some(x => !x.classList.contains('on')); all.forEach(x => { x.classList.toggle('on', turn); x.setAttribute('aria-pressed', turn); }); $('#' + d.whoall).value = turn ? all.map(x => x.dataset.whopick).join(',') : ''; return; }
   if (d.addopt) { const b = $('#' + d.addopt + '_add'); b.hidden = !b.hidden; if (!b.hidden) b.querySelector('input').focus(); return; }
   if (d.addok) { const b = $('#' + d.addok + '_add'), inp = b.querySelector('input'), v = inp.value.trim(), sel = $('#' + d.addok); if (!v) return inp.focus();
     let o = [...sel.options].find(x => x.value === v); if (!o) { o = new Option(v, v); const etc = [...sel.options].find(x => x.value === '기타'); sel.insertBefore(o, etc || null); }
