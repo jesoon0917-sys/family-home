@@ -104,7 +104,7 @@ const F = {
  diary:[{k:'date',l:'날짜',t:'date',req:1},{k:'title',l:'제목',req:1,ph:'예: 제주도 가족여행 첫날'},{k:'where',l:'어디서',ph:'예: 제주 서귀포'},{k:'geo',l:'위치 (GPS 체크)',t:'geo'},{k:'desc',l:'무엇을 했나요',t:'area'},{k:'files',l:'사진·동영상',t:'files',accept:'image/*,video/*'},{k:'layout',l:'글 모양',t:'layout'}],
  notice:[{k:'title',l:'제목',req:1,ph:'예: 1월 1일 할머니 댁 모임'},{k:'body',l:'내용',t:'area'},{k:'pin',l:'첫 화면 맨 위에 고정',t:'select',opts:['고정','고정 안 함']}],
  history:[{k:'member',l:'누구',t:'member',req:1},{k:'when',l:'언제',ph:'예: 2019년 3월'},{k:'htype',l:'종류',t:'select',opts:['질병','수술','입원','검사','예방접종','기타']},{k:'title',l:'병명·내용',req:1,ph:'예: 맹장 수술'},{k:'hospital',l:'병원'},{k:'note',l:'메모',t:'area'}],
- insurance:[{k:'member',l:'누구 보험',t:'member',req:1},{k:'company',l:'보험사',t:'select',opts:INSURERS.map(x => x[0])},{k:'title',l:'상품명',req:1,ph:'예: 무배당 실손의료비보험'},{k:'policyNo',l:'증권번호 (선택)'},{k:'phone',l:'보험사 전화'},{k:'claimUrl',l:'보험 청구 페이지 주소 (선택, 없으면 보험사 홈페이지)',t:'url'},{k:'memo',l:'보장 내용 메모',t:'area'},{k:'files',l:'약관·증권 (PDF, 사진)',t:'files',accept:'application/pdf,image/*'}],
+ insurance:[{k:'member',l:'누구 보험',t:'member',req:1},{k:'company',l:'보험사',t:'select',opts:INSURERS.map(x => x[0])},{k:'title',l:'상품명',req:1,ph:'예: 무배당 실손의료비보험'},{k:'policyNo',l:'증권번호 (선택)'},{k:'phone',l:'보험사 전화'},{k:'fax',l:'보험금 청구 팩스번호 (보험사 안내문·홈페이지 참고)',ph:'예: 0505-000-0000'},{k:'silson',l:'실손보험인가요?',t:'select',opts:['','예 (실손24로도 청구 가능)','아니요']},{k:'claimUrl',l:'보험 청구 페이지 주소 (선택, 없으면 보험사 홈페이지)',t:'url'},{k:'memo',l:'보장 내용 메모',t:'area'},{k:'files',l:'약관·증권 (PDF, 사진)',t:'files',accept:'application/pdf,image/*'}],
  member:[{k:'name',l:'이름',req:1},{k:'relation',l:'호칭',ph:'예: 엄마·할머니'},{k:'birth',l:'생년월일 (숫자 8자리)',t:'birth',ph:'예: 19500320'},{k:'blood',l:'혈액형',t:'select',opts:['','A','B','O','AB','A+','A-','B+','B-','O+','O-','AB+','AB-','모름']},{k:'allergy',l:'알레르기 (약, 음식)',t:'area',ph:'없으면 "없음"'},{k:'conditions',l:'지병·과거 수술',t:'area',ph:'예: 고혈압, 당뇨, 2019년 맹장 수술'},{k:'meds',l:'지금 먹는 약',t:'area'},{k:'doctor',l:'다니는 병원·주치의',t:'area'},{k:'contact',l:'보호자 연락처',t:'area',ph:'이름과 전화번호'},{k:'notice',l:'의사에게 꼭 알릴 것',t:'area'}]
 };
 
@@ -263,6 +263,7 @@ function openClaim(insId) {
       <button type="button" class="ghost" data-cl="share">서류 사진 보내기</button>
       <button type="button" class="ghost" data-cl="pdf">📄 청구 묶음 PDF</button>
       ${url ? `<a class="btn" href="${esc(url)}" target="_blank" rel="noopener" style="background:var(--plum);color:#fff">${esc(ins.company || '보험사')} 청구하러 가기</a>` : ''}
+      ${ins.fax ? `<span class="meta" style="align-self:center">팩스 청구: <b>${esc(ins.fax)}</b> (PDF를 팩스 앱으로 보내세요)</span>` : ''}
       <a class="btn" style="background:var(--soft);color:var(--ink)" href="https://www.korea.kr/news/policyNewsView.do?newsId=148953772" target="_blank" rel="noopener">실손24 안내</a>
     </div>
     <p id="clMsg" class="meta" role="status" style="margin:6px 0 0"></p>
