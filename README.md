@@ -55,3 +55,13 @@
 - 구글 드라이브 무료 공간은 15GB(지메일과 공유)예요. Supabase 무료 저장 공간 1GB는 기록에 붙인 사진에만 쓰여요.
 - Supabase 무료 프로젝트는 일주일 동안 아무도 안 쓰면 잠들어요. 대시보드에서 다시 깨우면 데이터는 그대로예요.
 - 응급 카드는 가족이 적은 정보예요. 위급하면 먼저 119에 전화하세요.
+
+### 6. (선택) 네이버 정보 자동으로 가져오기
+맛집·병원·미용실 이름 옆 "N 네이버에서 찾기"가 주소, 업종, 전화, 위치를 채워 줘요.
+1. [네이버 개발자센터](https://developers.naver.com/apps/#/register) → 애플리케이션 등록 → 사용 API **검색** 선택 → 비로그인 오픈 API 서비스 환경에 **WEB 설정**, 주소 `https://jesoon0917-sys.github.io`
+2. 나온 Client ID와 Client Secret을 Supabase 비밀값으로 넣기 (Edge Functions → Secrets): `NAVER_CLIENT_ID`, `NAVER_CLIENT_SECRET`
+3. `supabase/functions/naver-local` 함수 배포 (`supabase functions deploy naver-local`)
+   - Client Secret은 config.js나 저장소에 절대 넣지 마세요. 함수 안에서만 쓰여요.
+
+### 7. (선택) 가족 지도를 네이버 지도로
+[네이버 클라우드](https://www.ncloud.com) → Maps → Application 등록(Dynamic Map, Web 서비스 URL `https://jesoon0917-sys.github.io`) → Client ID를 `config.js`의 `NAVER_MAP_CLIENT_ID`에 넣기
