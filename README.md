@@ -19,7 +19,8 @@
 - 화면: `index.html`, `app.js` (빌드 없는 정적 사이트)
 - 사진·영상: 구글 드라이브 공유 폴더
 - 기록·로그인·기록에 붙인 사진(처방전 등): [Supabase](https://supabase.com) 무료 플랜
-- 배포: [Vercel](https://vercel.com) 무료 플랜 (GitHub 저장소와 연결하면 올릴 때마다 자동 배포)
+- 배포: GitHub Pages (무료, main 브랜치에 올리면 1~2분 뒤 자동 반영)
+- 주소: https://jesoon0917-sys.github.io/family-home/
 
 ## 미리보기
 
@@ -40,10 +41,9 @@
 ### 3. 익명 로그인 켜기
 1. **Authentication → Sign In / Providers** 에서 **Allow anonymous sign-ins** 켜기 (가입 허용은 기본값 그대로 두기)
 
-### 4. Vercel로 배포
-1. vercel.com 에 GitHub 계정으로 가입 → **Add New → Project** → `family-home` 저장소 선택 → **Deploy**
-   - Framework Preset은 **Other**, 빌드 설정은 비워 두면 돼요.
-2. 나온 주소(예: `https://family-home-xxx.vercel.app`)를 복사
+### 4. GitHub Pages로 배포
+이미 켜져 있어요: 저장소 **Settings → Pages** 에서 Source가 `main` / `/ (root)`.
+`config.js`를 고쳐 main에 올리면 1~2분 뒤 https://jesoon0917-sys.github.io/family-home/ 에 반영돼요.
 
 ### 5. 가족에게 주소 보내기
 가족은 주소를 열고 "누구세요?"에서 자기 이름을 한 번 누르면 끝이에요. 휴대폰을 바꾸거나 브라우저 기록을 지우면 한 번 더 고르면 돼요. 잘못 골랐으면 첫 화면 이름 옆 "바꾸기"를 누르세요.
