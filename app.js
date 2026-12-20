@@ -104,7 +104,7 @@ const F = {
  diary:[{k:'date',l:'날짜',t:'date',req:1},{k:'title',l:'제목',req:1,ph:'예: 제주도 가족여행 첫날'},{k:'where',l:'어디서',ph:'예: 제주 서귀포'},{k:'geo',l:'위치 (GPS 체크)',t:'geo'},{k:'desc',l:'무엇을 했나요',t:'area'},{k:'files',l:'사진·동영상',t:'files',accept:'image/*,video/*'},{k:'layout',l:'글 모양',t:'layout'}],
  notice:[{k:'title',l:'제목',req:1,ph:'예: 1월 1일 할머니 댁 모임'},{k:'body',l:'내용',t:'area'},{k:'pin',l:'첫 화면 맨 위에 고정',t:'select',opts:['고정','고정 안 함']}],
  history:[{k:'member',l:'누구',t:'member',req:1},{k:'when',l:'언제',ph:'예: 2019년 3월'},{k:'htype',l:'종류',t:'select',opts:['질병','수술','입원','검사','예방접종','기타']},{k:'title',l:'병명·내용',req:1,ph:'예: 맹장 수술'},{k:'hospital',l:'병원'},{k:'note',l:'메모',t:'area'}],
- insurance:[{k:'member',l:'누구 보험',t:'member',req:1},{k:'company',l:'보험사',t:'select',opts:INSURERS.map(x => x[0])},{k:'title',l:'상품명',req:1,ph:'예: 무배당 실손의료비보험'},{k:'policyNo',l:'증권번호 (선택)'},{k:'phone',l:'보험사 전화'},{k:'fax',l:'보험금 청구 팩스번호 (보험사 안내문·홈페이지 참고)',ph:'예: 0505-000-0000'},{k:'silson',l:'실손보험인가요?',t:'select',opts:['','예 (실손24로도 청구 가능)','아니요']},{k:'claimUrl',l:'보험 청구 페이지 주소 (선택, 없으면 보험사 홈페이지)',t:'url'},{k:'memo',l:'보장 내용 메모',t:'area'},{k:'files',l:'약관·증권 (PDF, 사진)',t:'files',accept:'application/pdf,image/*'}],
+ insurance:[{k:'member',l:'누구 보험',t:'member',req:1},{k:'company',l:'보험사',t:'select',opts:INSURERS.map(x => x[0])},{k:'title',l:'상품명',req:1,ph:'예: 무배당 실손의료비보험'},{k:'policyNo',l:'증권번호 (선택)'},{k:'phone',l:'보험사 전화'},{k:'claimUrl',l:'보험 청구 페이지 주소 (선택, 없으면 보험사 홈페이지)',t:'url'},{k:'memo',l:'보장 내용 메모',t:'area'},{k:'files',l:'약관·증권 (PDF, 사진)',t:'files',accept:'application/pdf,image/*'}],
  member:[{k:'name',l:'이름',req:1},{k:'relation',l:'호칭',ph:'예: 엄마·할머니'},{k:'birth',l:'생년월일 (숫자 8자리)',t:'birth',ph:'예: 19500320'},{k:'blood',l:'혈액형',t:'select',opts:['','A','B','O','AB','A+','A-','B+','B-','O+','O-','AB+','AB-','모름']},{k:'allergy',l:'알레르기 (약, 음식)',t:'area',ph:'없으면 "없음"'},{k:'conditions',l:'지병·과거 수술',t:'area',ph:'예: 고혈압, 당뇨, 2019년 맹장 수술'},{k:'meds',l:'지금 먹는 약',t:'area'},{k:'doctor',l:'다니는 병원·주치의',t:'area'},{k:'contact',l:'보호자 연락처',t:'area',ph:'이름과 전화번호'},{k:'notice',l:'의사에게 꼭 알릴 것',t:'area'}]
 };
 
@@ -199,115 +199,9 @@ function renderCalendar() {
 
 
 
-// ---- 보험금 청구 도우미: 진료 기록을 골라 청구 내용을 정리하고, 서류 사진 공유 + 보험사 청구 페이지로 연결 ----
-const won = n => (+n || 0).toLocaleString('ko-KR') + '원';
-function claimText(ins, m, visits, amount, memo) {
-  const L = [`[보험금 청구 정리]`, `피보험자: ${m.name}${m.birth ? ' (' + fmtDate(m.birth) + ' 생)' : ''}`, `보험: ${ins.company || ''} ${ins.title}${ins.policyNo ? ' / 증권번호 ' + ins.policyNo : ''}`, ''];
-  visits.forEach((p, i) => L.push(`${i + 1}. ${fmtDate(p.date)} ${p.hospital || ''}${p.dept ? ' ' + p.dept : ''}`, `   증상: ${p.symptom || '-'}`, `   진단: ${p.diagnosis || '-'}`, `   치료·처방: ${p.treatment || '-'}`, `   진료 의사: ${p.doctorName || '-'}`));
-  if (amount) L.push('', `병원비 합계: ${won(amount)}`);
-  if (memo) L.push('', `메모: ${memo}`);
-  L.push('', '필요 서류: 진료비 영수증, 진료비 세부내역서 (통원 3만~10만원 초과 시 처방전·진단서 등은 보험사 안내 확인)');
-  return L.join('\n');
-}
-
-async function buildClaimPdf(text, media, name) {
-  if (!window.PDFLib) await loadScript('vendor/pdf-lib/pdf-lib.min.js');
-  const { PDFDocument } = PDFLib, doc = await PDFDocument.create(), A4 = [595.28, 841.89];
-  // 1쪽: 청구 내용 (한글 글꼴 문제 없이 그림으로 그려 넣어요)
-  const c = document.createElement('canvas'); c.width = 1240; c.height = 1754; const x = c.getContext('2d');
-  x.fillStyle = '#fff'; x.fillRect(0, 0, c.width, c.height);
-  x.fillStyle = '#6d3355'; x.fillRect(0, 0, c.width, 14);
-  x.fillStyle = '#3e1a2f'; x.font = '700 52px "Noto Sans KR",sans-serif'; x.fillText('보험금 청구 서류', 90, 140);
-  x.font = '400 26px "Noto Sans KR",sans-serif'; x.fillStyle = '#8a6a78'; x.fillText('우리 가족 홈에서 정리 · ' + fmtDate(today()) + ' · 첨부 ' + media.length + '건', 90, 190);
-  x.fillStyle = '#3e1a2f'; x.font = '400 30px "Noto Sans KR",sans-serif';
-  let y = 270; const maxW = c.width - 180;
-  for (const raw of text.split('\n').slice(1)) {
-    let line = '';
-    for (const ch of raw) { if (x.measureText(line + ch).width > maxW) { x.fillText(line, 90, y); y += 46; line = '   '; } line += ch; }
-    x.fillText(line, 90, y); y += raw ? 46 : 26; if (y > c.height - 80) break;
-  }
-  const first = await doc.embedJpg(await (await new Promise(r => c.toBlob(r, 'image/jpeg', 0.92))).arrayBuffer());
-  doc.addPage(A4).drawImage(first, { x: 0, y: 0, width: A4[0], height: A4[1] });
-  // 첨부 서류
-  for (const m of media) {
-    try {
-      const buf = await (await fetch(src(m))).arrayBuffer();
-      if (m.type === 'pdf') { const src2 = await PDFDocument.load(buf, { ignoreEncryption: true }); (await doc.copyPages(src2, src2.getPageIndices())).forEach(p => doc.addPage(p)); continue; }
-      let img; const head = new Uint8Array(buf.slice(0, 4));
-      if (head[0] === 0x89 && head[1] === 0x50) img = await doc.embedPng(buf);
-      else if (head[0] === 0xff && head[1] === 0xd8) img = await doc.embedJpg(buf);
-      else { const bm = await createImageBitmap(new Blob([buf])); const cc = document.createElement('canvas'); cc.width = bm.width; cc.height = bm.height; cc.getContext('2d').drawImage(bm, 0, 0); img = await doc.embedJpg(await (await new Promise(r => cc.toBlob(r, 'image/jpeg', 0.9))).arrayBuffer()); }
-      const pg = doc.addPage(A4), s = Math.min((A4[0] - 40) / img.width, (A4[1] - 40) / img.height);
-      pg.drawImage(img, { x: (A4[0] - img.width * s) / 2, y: (A4[1] - img.height * s) / 2, width: img.width * s, height: img.height * s });
-    } catch (e) { console.warn('첨부 실패', e); }
-  }
-  const bytes = await doc.save();
-  return new File([bytes], `${name}-보험청구-${today()}.pdf`, { type: 'application/pdf' });
-}
-function openClaim(insId) {
-  const ins = posts.find(p => p.id === insId); if (!ins) return;
-  const m = members.find(x => x.id === ins.member) || { name: memberName(ins.member) };
-  const visits = sortByDate(posts.filter(p => p.kind === 'health' && p.member === ins.member));
-  let d = $('#claimDlg'); if (!d) { d = document.createElement('dialog'); d.id = 'claimDlg'; d.className = 'claimdlg'; document.body.appendChild(d); }
-  const url = safeUrl(ins.claimUrl) || insurerUrl(ins.company);
-  d.innerHTML = `<div class="row" style="justify-content:space-between"><h2 style="font-size:20px">${esc(m.name)} 보험금 청구 준비</h2><button type="button" class="ghost small" data-cl="close">닫기</button></div>
-    <p class="meta" style="margin:0">${esc(ins.company || '')} · ${esc(ins.title)}</p>
-    <h3 style="font-size:15px;margin:10px 0 4px">1. 어떤 진료를 청구할까요?</h3>
-    <div class="clist">${visits.length ? visits.map((p, i) => `<label class="crow2"><input type="checkbox" value="${esc(p.id)}" ${i === 0 ? 'checked' : ''}><span><b>${esc(fmtDate(p.date))}</b> ${esc(p.hospital || '')}${p.diagnosis ? ' · ' + esc(p.diagnosis) : ''}${p.claim?.status ? ` <span class="tag h">${esc(p.claim.status)}</span>` : ''}<small>${(p.media || []).length ? '서류 사진 ' + p.media.length + '장' : '서류 사진 없음'}</small></span></label>`).join('') : '<p class="meta">이 사람의 진료 기록이 없어요. 먼저 진료 기록을 올려 주세요.</p>'}</div>
-    <h3 style="font-size:15px;margin:10px 0 4px">2. 병원비와 메모</h3>
-    <div class="row" style="gap:8px"><input id="clAmt" inputmode="numeric" placeholder="병원비 합계 (원, 선택)" style="flex:1"><input id="clMemo" placeholder="메모 (선택)" style="flex:2"></div>
-    <h3 style="font-size:15px;margin:10px 0 4px">3. 정리된 청구 내용</h3>
-    <textarea id="clText" rows="9" readonly></textarea>
-    <div class="row" style="gap:8px;margin-top:8px">
-      <button type="button" data-cl="copy">내용 복사</button>
-      <button type="button" class="ghost" data-cl="share">서류 사진 보내기</button>
-      <button type="button" class="ghost" data-cl="pdf">📄 청구 묶음 PDF</button>
-      ${url ? `<a class="btn" href="${esc(url)}" target="_blank" rel="noopener" style="background:var(--plum);color:#fff">${esc(ins.company || '보험사')} 청구하러 가기</a>` : ''}
-      ${ins.fax ? `<span class="meta" style="align-self:center">팩스 청구: <b>${esc(ins.fax)}</b> (PDF를 팩스 앱으로 보내세요)</span>` : ''}
-      <a class="btn" style="background:#03c75a;color:#fff" href="https://m.search.naver.com/search.naver?query=%EB%84%A4%EC%9D%B4%EB%B2%84%ED%8E%98%EC%9D%B4+%EB%B3%B4%ED%97%98%EA%B8%88+%EC%B2%AD%EA%B5%AC" target="_blank" rel="noopener">N 네이버페이 보험금 청구</a>
-      <a class="btn" style="background:var(--soft);color:var(--ink)" href="https://www.korea.kr/news/policyNewsView.do?newsId=148953772" target="_blank" rel="noopener">실손24 안내</a>
-    </div>
-    <p id="clMsg" class="meta" role="status" style="margin:6px 0 0"></p>
-    <div class="row" style="justify-content:space-between;border-top:1px solid var(--line);padding-top:10px;margin-top:6px"><span class="meta">보험사에 청구했으면 기록해 두세요.</span><div class="row" style="gap:6px"><button type="button" class="ghost small" data-cl="mark" data-st="청구함">청구함</button><button type="button" class="ghost small" data-cl="mark" data-st="지급 완료">지급 완료</button></div></div>
-    <p class="meta" style="margin:8px 0 0;font-size:12px">네이버페이 보험금 청구에서는 여러 보험사를 한곳에서 접수할 수 있어요. 서류 사진이나 청구 묶음 PDF를 먼저 휴대폰에 받아 두고 거기서 첨부하세요. 실손보험은 병원이 실손24로 보내 주면 서류가 필요 없어요.</p>`;
-  const sel = () => [...d.querySelectorAll('.clist input:checked')].map(x => posts.find(p => p.id === x.value)).filter(Boolean);
-  const upd = () => { $('#clText').value = claimText(ins, m, sel(), ($('#clAmt').value || '').replace(/\D/g, ''), $('#clMemo').value.trim()); };
-  d.oninput = upd; d.onchange = upd;
-  d.onclick = async e => {
-    const b = e.target.closest('[data-cl]'); if (!b) return; const k = b.dataset.cl, msg = $('#clMsg');
-    if (k === 'close') return d.close();
-    if (k === 'copy') { try { await navigator.clipboard.writeText($('#clText').value); msg.textContent = '복사했어요. 보험사 앱 메모나 카톡에 붙여 넣으세요.'; } catch (err) { $('#clText').select(); msg.textContent = '길게 눌러 복사해 주세요.'; } }
-    if (k === 'share') {
-      const media = sel().flatMap(p => (p.media || []).filter(x => x.type === 'image' || x.type === 'pdf'));
-      if (!media.length) { msg.textContent = '고른 진료 기록에 서류 사진이 없어요. 진료 기록을 수정해서 영수증 사진을 붙여 주세요.'; return; }
-      msg.textContent = '서류 준비 중…';
-      try {
-        const files = await Promise.all(media.map(async (x, i) => { const bl = await (await fetch(src(x))).blob(); return new File([bl], `${m.name}-청구서류-${i + 1}.${x.type === 'pdf' ? 'pdf' : (bl.type.split('/')[1] || 'jpg')}`, { type: bl.type }); }));
-        if (navigator.canShare && navigator.canShare({ files })) { await navigator.share({ files, title: m.name + ' 청구 서류', text: $('#clText').value }); msg.textContent = '보냈어요.'; }
-        else { files.forEach(f => { const a2 = document.createElement('a'); a2.href = URL.createObjectURL(f); a2.download = f.name; a2.click(); }); msg.textContent = '이 브라우저는 바로 보내기가 안 돼서 서류를 내려받았어요.'; }
-      } catch (err) { msg.textContent = err.name === 'AbortError' ? '' : '서류를 가져오지 못했어요.'; }
-    }
-    if (k === 'pdf') {
-      const media = sel().flatMap(p => (p.media || []).filter(x => x.type === 'image' || x.type === 'pdf'));
-      msg.textContent = 'PDF 만드는 중…'; b.disabled = true;
-      try {
-        const f = await buildClaimPdf($('#clText').value, media, m.name);
-        if (navigator.canShare && navigator.canShare({ files: [f] })) { try { await navigator.share({ files: [f], title: f.name }); msg.textContent = '보냈어요. 보험사 앱의 서류 첨부나 팩스 앱으로 보내면 돼요.'; } catch (err) { if (err.name !== 'AbortError') throw err; msg.textContent = ''; } }
-        else { const a2 = document.createElement('a'); a2.href = URL.createObjectURL(f); a2.download = f.name; a2.click(); msg.textContent = 'PDF를 내려받았어요 (' + (media.length + 1) + '쪽 이상). 보험사 앱이나 홈페이지에 첨부하세요.'; }
-      } catch (err) { msg.textContent = 'PDF를 만들지 못했어요.'; }
-      b.disabled = false; return;
-    }
-    if (k === 'mark') {
-      const list = sel(); if (!list.length) { msg.textContent = '청구한 진료를 먼저 골라 주세요.'; return; }
-      const amt = ($('#clAmt').value || '').replace(/\D/g, '');
-      for (const p of list) { const row = posts.find(x => x.id === p.id); const data = { ...Object.fromEntries(Object.entries(row).filter(([key]) => !['id','kind','date','title','member','media','author','created_at','created_by','_x'].includes(key))), claim: { status: b.dataset.st, date: today(), insurance: ins.title, amount: amt } };
-        await sb.from('posts').update({ data, edited_at: new Date().toISOString() }).eq('id', p.id); }
-      msg.textContent = `${list.length}건을 "${b.dataset.st}"으로 기록했어요.`; await loadAll(); upd();
-    }
-  };
-  upd(); d.showModal();
-}
-
+// ---- 보험금 청구: 네이버페이 보험금 청구(여러 보험사 한곳 접수)로 바로 연결 ----
+const NAVER_CLAIM = 'https://m.search.naver.com/search.naver?query=%EB%84%A4%EC%9D%B4%EB%B2%84%ED%8E%98%EC%9D%B4+%EB%B3%B4%ED%97%98%EA%B8%88+%EC%B2%AD%EA%B5%AC';
+const claimBtn = (cls = '') => `<a class="btn nclaim ${cls}" href="${NAVER_CLAIM}" target="_blank" rel="noopener">N 보험금 청구하기</a>`;
 
 // ---- 네이버 지역 검색 (Supabase 함수 naver-local, 키는 서버에만) ----
 const catToType = c => /음식|한식|중식|일식|양식|분식|고기|육류|해물|치킨|피자|뷔페|요리|술집|주점/.test(c) ? '맛집' : /카페|디저트|베이커리|제과/.test(c) ? '카페' : /미용|헤어|네일|피부관리|뷰티/.test(c) ? '미용실' : /병원|의원|약국|치과|한의원|의료/.test(c) ? '병원·약국' : /관광|명소|공원|박물관|전시|해수욕장|산|테마/.test(c) ? '볼거리' : /숙박|호텔|펜션|리조트|모텔/.test(c) ? '숙소' : '생활';
@@ -515,7 +409,7 @@ function renderHealth() {
     el.innerHTML = list.length ? '<div class="grid">' + list.map(p => `<article class="card">${firstImage(p) ? mediaHtml([firstImage(p)], 'cover') : ''}<div class="body">
       <span><span class="tag h">${esc(memberName(p.member))}</span></span>
       <h3>${esc(p.hospital)}${p.dept ? ' · ' + esc(p.dept) : ''}</h3>
-      <p class="meta">${esc(fmtDate(p.date))}${p.doctorName ? ' · ' + esc(p.doctorName) : ''}${by(p)}</p>${wxHtml(p)}${ninfoHtml(p)}${p.claim?.status ? `<span class="tag h" style="width:fit-content">보험 ${esc(p.claim.status)}${p.claim.amount ? ' · ' + won(p.claim.amount) : ''}</span>` : ''}
+      <p class="meta">${esc(fmtDate(p.date))}${p.doctorName ? ' · ' + esc(p.doctorName) : ''}${by(p)}</p>${wxHtml(p)}${ninfoHtml(p)}
       ${p.symptom ? `<div><b>아픈 곳</b> ${esc(p.symptom)}</div>` : ''}
       ${p.content ? `<div><b>진료 내용</b> ${esc(p.content)}</div>` : ''}
       ${p.diagnosis ? `<div><b>진단</b> ${esc(p.diagnosis)}</div>` : ''}
@@ -544,7 +438,7 @@ function renderHealth() {
       ${p.phone ? `<div><b>전화</b> ${esc(p.phone)}</div>` : ''}
       ${p.memo ? `<div style="white-space:pre-wrap">${esc(p.memo)}</div>` : ''}
       ${docs.length ? `<div class="row">${docs.map((m,i) => `<a class="btn" style="background:var(--soft);color:var(--ink);min-height:40px;font-size:14px" href="${esc(src(m))}" target="_blank" rel="noopener">약관·서류 ${i+1} 열기</a>`).join('')}</div>` : '<p class="meta" style="margin:0">약관을 아직 안 올렸어요.</p>'}
-      <div class="row" style="gap:8px"><button type="button" data-claim="${esc(p.id)}">보험금 청구 준비</button>${claim ? `<a class="btn ghost" href="${esc(claim)}" target="_blank" rel="noopener">보험사 청구 페이지</a>` : ''}</div>
+      <div class="row" style="gap:8px">${claimBtn()}${claim ? `<a class="btn ghost" href="${esc(claim)}" target="_blank" rel="noopener">보험사 홈페이지</a>` : ''}</div>
       ${actions(p)}</div></article>`; }).join('') + '</div>' : emptyBox('등록된 보험이 없어요', '건강보험공단이나 가입한 보험의 상품명과 약관을 올려 두면, 아플 때 바로 청구 페이지로 갈 수 있어요.', 'insurance');
   }
 }
@@ -572,7 +466,7 @@ function renderEmergency() {
    </dl>
    <div class="hist"><h3>최근 병원 기록</h3>${hist.length ? `<ul>${hist.map(p => `<li><b>${esc(fmtDate(p.date))}</b> ${esc(p.hospital)}${p.dept ? ' ' + esc(p.dept) : ''}${p.diagnosis ? ' · ' + esc(p.diagnosis) : ''}${p.treatment ? ' · ' + esc(p.treatment) : ''}</li>`).join('')}</ul>` : '<p class="meta">아직 없어요.</p>'}</div>
    ${pastHist.length ? `<div class="hist"><h3>과거 병력</h3><ul>${pastHist.map(p => `<li><b>${esc(p.when||'')}</b> ${esc(p.htype||'')} · ${esc(p.title)}${p.hospital ? ' (' + esc(p.hospital) + ')' : ''}</li>`).join('')}</ul></div>` : ''}
-   <div class="hist"><h3>가입한 보험</h3>${ins.length ? `<ul class="inslist">${ins.map(p => `<li><span><b>${esc(p.title)}</b> <span class="meta">${esc(p.company||'')}${p.phone ? ' · ' + esc(p.phone) : ''}</span></span><span class="row" style="gap:6px">${(p.media||[]).filter(x => x.type === 'pdf' || x.type === 'image').slice(0,1).map(x => `<a class="btn ghost small" href="${esc(src(x))}" target="_blank" rel="noopener">약관</a>`).join('')}<button type="button" class="small" data-claim="${esc(p.id)}">보험금 청구</button></span></li>`).join('')}</ul>` : '<p class="meta">아직 등록한 보험이 없어요.</p>'}<button type="button" class="ghost small" data-addfor="insurance:${esc(m.id)}">+ 보험 추가</button></div>
+   <div class="hist"><h3>가입한 보험</h3>${ins.length ? `<ul class="inslist">${ins.map(p => `<li><span><b>${esc(p.title)}</b> <span class="meta">${esc(p.company||'')}${p.phone ? ' · ' + esc(p.phone) : ''}</span></span><span class="row" style="gap:6px">${(p.media||[]).filter(x => x.type === 'pdf' || x.type === 'image').slice(0,1).map(x => `<a class="btn ghost small" href="${esc(src(x))}" target="_blank" rel="noopener">약관</a>`).join('')}${claimBtn('small')}</span></li>`).join('')}</ul>` : '<p class="meta">아직 등록한 보험이 없어요.</p>'}<button type="button" class="ghost small" data-addfor="insurance:${esc(m.id)}">+ 보험 추가</button></div>
    <div class="note">위급하면 먼저 <b>119</b>에 전화하세요. 이 카드는 가족이 적은 정보라 의료진 확인이 필요해요.</div>
   </div>`;
 }
@@ -784,7 +678,6 @@ document.addEventListener('click', async e => {
   if (d.cal) { calM += +d.cal; if (calM < 0) { calM = 11; calY--; } if (calM > 11) { calM = 0; calY++; } return renderCalendar(); }
   if (d.day) { calSel = d.day; return renderCalendar(); }
   if (d.lay) { $('#f_layout').value = d.lay; t.parentElement.querySelectorAll('[data-lay]').forEach(x => x.setAttribute('aria-pressed', x === t)); return; }
-  if (d.claim) return openClaim(d.claim);
   if (d.nsearch) return doNaverSearch(d.nsearch);
   if (d.npick != null) return pickNaver(+d.npick);
   if (t.id === 'naverAll') return refreshNaverAll(t);
