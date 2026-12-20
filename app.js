@@ -23,7 +23,7 @@ function makeDemoClient() {
   const FAM = [['박옥경','할머니','A','1950-03-20'],['장순조','아빠','O','1969-12-12'],['장미','고모','A','1973-07-17'],['정진성','고모부'],['장순제','삼촌','O','1985-09-17'],['장민지','큰조카'],['장현지','작은조카'],['태양이','할머니 강아지'],['똘이','아빠 강아지'],['다운이','고모 강아지']]; // 미리보기용 가족 (기록 내용은 모두 예시)
   const M = FAM.map(([n, r, bl = '', bd = null], i) => ({ id: 'm' + i, name: n, relation: r, sort_order: (i + 1) * 10, birth: bd, blood: bl, allergy: '', conditions: '', meds: '', doctor: '', contact: '', notice: '', created_at: iso(30 - i) }));
   const P = (kind, title, d, member_id, data, author) => ({ id: uid(), kind, title, date: dd(d), member_id, data, media: [], author_name: author, created_at: iso(d) });
-  const pl = P('place', '해운대 돼지국밥', 5, null, { ptype: '맛집', area: '부산 해운대구', desc: '수육 백반 추천 (예시)', link: '', geo: '35.163100,129.163600' }, '장민지');
+  const pl = P('place', '해운대 돼지국밥', 5, null, { ptype: '맛집', area: '부산 해운대구', desc: '수육 백반 추천 (예시)', link: '', geo: '35.163100,129.163600', weather: { code: 1, tmax: 11, tmin: 3, rain: 0, place: '' } }, '장민지');
   const db = { members: M, profiles: [{ id: 'demo', name: '장미' }], ratings: [
       { id: pl.id + '_a', post_id: pl.id, rater_id: 'a', rater_name: '장민지', stars: 5 },
       { id: pl.id + '_b', post_id: pl.id, rater_id: 'b', rater_name: '장순조', stars: 4 }],
@@ -34,7 +34,7 @@ function makeDemoClient() {
     P('notice', '설날 할머니 댁 모임 (예시)', 1, null, { body: '오전 11시까지 모여요. 음식은 각자 한 가지씩!', pin: '고정' }, '장미'),
     P('health', '', 2, 'm1', { hospital: '예시정형외과', geo: '35.158700,129.159900', dept: '정형외과', doctorName: '김OO 원장', symptom: '오른쪽 무릎 통증', content: 'X-ray상 연골이 닳았다고 함', diagnosis: '무릎 관절염 (예시)', treatment: '소염제 2주', next: dd(-3), memo: '' }, '장미'),
     pl,
-    P('diary', '제주도 가족여행 첫날 (예시)', 10, null, { where: '성산일출봉', desc: '새벽에 올라가서 해 뜨는 걸 봤어요.' }, '장순조'),
+    P('diary', '제주도 가족여행 첫날 (예시)', 10, null, { where: '성산일출봉', desc: '새벽에 올라가서 해 뜨는 걸 봤어요.', weather: { code: 3, tmax: 12, tmin: 7, rain: 0, place: '' } }, '장순조'),
     P('history', '고혈압 진단 (예시)', 900, 'm1', { when: '2018년', htype: '질병', hospital: '예시내과', note: '혈압약 복용 중 (예시)' }, '장미'),
     P('insurance', '국민건강보험 (예시)', 3, 'm1', { company: '국민건강보험공단', policyNo: '', phone: '1577-1000', claimUrl: '', memo: '' }, '장미')
   ] };
@@ -97,11 +97,11 @@ const naverAt = (lat, lng, name) => 'https://map.naver.com/p/search/' + encodeUR
 const naverMap = p => safeUrl(p.link) && /naver/i.test(p.link) ? p.link : geoOf(p) && !p.area ? naverAt(geoOf(p)[0], geoOf(p)[1], p.title || p.hospital) : 'https://map.naver.com/p/search/' + encodeURIComponent([p.title || p.hospital, p.area].filter(Boolean).join(' '));
 const F = {
  checkin:[{k:'ctype',l:'종류',t:'select',opts:['기타','맛집','볼거리','병원']},{k:'title',l:'이름',req:1,ph:'예: 할머니 댁, 공원'},{k:'date',l:'날짜',t:'date',req:1},{k:'geo',l:'위치 (GPS 체크)',t:'geo'},{k:'memo',l:'메모',t:'area'}],
- event:[{k:'title',l:'일정',req:1,ph:'예: 할머니 생신 모임'},{k:'date',l:'날짜',t:'date',req:1},{k:'end',l:'끝나는 날 (여러 날이면)',t:'date'},{k:'time',l:'시간',ph:'예: 오후 6시'},{k:'member',l:'누구 일정 (선택)',t:'member'},{k:'where',l:'어디서',ph:'예: 할머니 댁'},{k:'memo',l:'메모',t:'area'}],
+ event:[{k:'title',l:'일정',req:1,ph:'예: 할머니 생신 모임'},{k:'date',l:'날짜',t:'date',req:1},{k:'end',l:'끝나는 날 (여러 날이면)',t:'date'},{k:'time',l:'시간',ph:'예: 오후 6시'},{k:'member',l:'누구 일정 (선택)',t:'member'},{k:'where',l:'어디서',ph:'예: 할머니 댁'},{k:'geo',l:'위치 (GPS 체크)',t:'geo'},{k:'memo',l:'메모',t:'area'}],
  photo:[{k:'title',l:'제목',req:1,ph:'예: 할머니 생신 잔치'},{k:'date',l:'날짜',t:'date'},{k:'desc',l:'설명',t:'area'},{k:'files',l:'사진·동영상 (여러 개 가능)',t:'files',accept:'image/*,video/*'}],
  health:[{k:'member',l:'누가',t:'member',req:1},{k:'date',l:'진료 날짜',t:'date',req:1},{k:'hospital',l:'병원 이름',req:1,ph:'예: 서울대병원'},{k:'geo',l:'위치 (GPS 체크)',t:'geo'},{k:'dept',l:'진료과',ph:'예: 정형외과'},{k:'doctorName',l:'진료 의사',ph:'예: 김OO 교수'},{k:'symptom',l:'어디가 아팠나요',t:'area',ph:'증상, 언제부터'},{k:'content',l:'진료 내용',t:'area',ph:'의사 설명, 검사 결과'},{k:'diagnosis',l:'진단',ph:'의사가 말한 병명'},{k:'treatment',l:'처방·치료',t:'area',ph:'받은 약, 주사, 검사'},{k:'next',l:'다음 진료일',t:'date'},{k:'memo',l:'메모',t:'area'},{k:'files',l:'처방전·진단서·검사지 사진',t:'files',accept:'image/*,application/pdf'}],
  place:[{k:'ptype',l:'종류',t:'select',opts:PLACE_TYPES},{k:'title',l:'이름',req:1,ph:'가게나 장소 이름'},{k:'area',l:'위치',ph:'예: 부산 해운대구'},{k:'date',l:'다녀온 날',t:'date'},{k:'desc',l:'한 줄 평',t:'area',ph:'추천 메뉴, 꿀팁'},{k:'link',l:'네이버지도 링크 (비워 두면 이름·위치로 자동 검색)',t:'url',ph:'https://naver.me/...'},{k:'geo',l:'위치 (GPS 체크)',t:'geo'},{k:'files',l:'사진',t:'files',accept:'image/*,video/*'}],
- diary:[{k:'date',l:'날짜',t:'date',req:1},{k:'title',l:'제목',req:1,ph:'예: 제주도 가족여행 첫날'},{k:'where',l:'어디서'},{k:'desc',l:'무엇을 했나요',t:'area'},{k:'files',l:'사진·동영상',t:'files',accept:'image/*,video/*'}],
+ diary:[{k:'date',l:'날짜',t:'date',req:1},{k:'title',l:'제목',req:1,ph:'예: 제주도 가족여행 첫날'},{k:'where',l:'어디서',ph:'예: 제주 서귀포'},{k:'geo',l:'위치 (GPS 체크)',t:'geo'},{k:'desc',l:'무엇을 했나요',t:'area'},{k:'files',l:'사진·동영상',t:'files',accept:'image/*,video/*'}],
  notice:[{k:'title',l:'제목',req:1,ph:'예: 1월 1일 할머니 댁 모임'},{k:'body',l:'내용',t:'area'},{k:'pin',l:'첫 화면 맨 위에 고정',t:'select',opts:['고정','고정 안 함']}],
  history:[{k:'member',l:'누구',t:'member',req:1},{k:'when',l:'언제',ph:'예: 2019년 3월'},{k:'htype',l:'종류',t:'select',opts:['질병','수술','입원','검사','예방접종','기타']},{k:'title',l:'병명·내용',req:1,ph:'예: 맹장 수술'},{k:'hospital',l:'병원'},{k:'note',l:'메모',t:'area'}],
  insurance:[{k:'member',l:'누구 보험',t:'member',req:1},{k:'company',l:'보험사',t:'select',opts:INSURERS.map(x => x[0])},{k:'title',l:'상품명',req:1,ph:'예: 무배당 실손의료비보험'},{k:'policyNo',l:'증권번호 (선택)'},{k:'phone',l:'보험사 전화'},{k:'claimUrl',l:'보험 청구 페이지 주소 (선택, 없으면 보험사 홈페이지)',t:'url'},{k:'memo',l:'보장 내용 메모',t:'area'},{k:'files',l:'약관·증권 (PDF, 사진)',t:'files',accept:'application/pdf,image/*'}],
@@ -169,7 +169,7 @@ function calItems(day) {
   const out = [], md = day.slice(5);
   for (const p of posts) {
     if (p.kind === 'event' && p.date && day >= p.date && day <= (p.end && p.end >= p.date ? p.end : p.date))
-      out.push({ c: 'ev', t: p.title, s: [p.time, p.where, p.member ? memberName(p.member) : ''].filter(Boolean).join(' · '), id: p.id });
+      out.push({ c: 'ev', t: p.title, s: [p.time, p.where, p.member ? memberName(p.member) : '', p.weather ? wxOf(p.weather.code)[1] + ' ' + p.weather.tmin + '°/' + p.weather.tmax + '°' : ''].filter(Boolean).join(' · '), id: p.id });
     if (p.kind === 'health' && p.next === day) out.push({ c: 'hp', t: '🏥 ' + memberName(p.member) + ' 진료', s: p.hospital || '' });
   }
   for (const m of members) if (m.birth && m.birth.slice(5) === md) {
@@ -196,6 +196,40 @@ function renderCalendar() {
     <div class="cday"><div class="row" style="justify-content:space-between"><b>${+sm}월 ${+sd}일</b><button type="button" class="ghost small" data-addevent="${calSel}">+ 일정 추가</button></div>
     ${sel.length ? sel.map(x => `<div class="crow"><i class="${x.c}"></i><div style="flex:1"><b>${esc(x.t)}</b>${x.s ? `<span class="meta"> ${esc(x.s)}</span>` : ''}</div>${x.id ? `<button type="button" class="ghost small" data-edit="${esc(x.id)}">수정</button>` : ''}</div>`).join('') : '<p class="meta" style="margin:0">일정이 없어요.</p>'}</div>`;
 }
+
+
+// ---- 그날 그곳의 날씨 (Open-Meteo, 키 없이 무료) ----
+const WX_KINDS = ['diary','place','health','checkin','event'];
+const WX = [[0,'☀️','맑음'],[1,'🌤️','대체로 맑음'],[2,'⛅','구름 조금'],[3,'☁️','흐림'],[45,'🌫️','안개'],[48,'🌫️','안개'],[51,'🌦️','이슬비'],[53,'🌦️','이슬비'],[55,'🌦️','이슬비'],[56,'🌧️','어는 비'],[57,'🌧️','어는 비'],[61,'🌧️','비'],[63,'🌧️','비'],[65,'🌧️','큰비'],[66,'🌧️','어는 비'],[67,'🌧️','어는 비'],[71,'🌨️','눈'],[73,'🌨️','눈'],[75,'❄️','큰눈'],[77,'🌨️','싸락눈'],[80,'🌦️','소나기'],[81,'🌦️','소나기'],[82,'⛈️','강한 소나기'],[85,'🌨️','눈 소나기'],[86,'🌨️','눈 소나기'],[95,'⛈️','뇌우'],[96,'⛈️','뇌우·우박'],[99,'⛈️','뇌우·우박']];
+const wxOf = c => WX.find(x => x[0] === c) || [c, '🌡️', '날씨'];
+async function geocodeKo(text) {
+  const words = String(text || '').split(/[\s,·]+/).filter(Boolean);
+  for (const w of [words.slice(0, 2).join(' '), ...words]) {
+    if (!w) continue;
+    try {
+      const r = await fetch('https://geocoding-api.open-meteo.com/v1/search?count=1&language=ko&name=' + encodeURIComponent(w.replace(/(특별시|광역시|특별자치시|특별자치도|시|군|구|도)$/, '') || w));
+      const j = await r.json(); const g = j.results?.[0];
+      if (g) return [g.latitude, g.longitude, g.name];
+    } catch (e) {}
+  }
+  return null;
+}
+async function fetchWeather(date, d) {
+  try {
+    let ll = geoOf(d), place = '';
+    if (!ll) { const g = await geocodeKo(d.area || d.where || ''); if (g) { ll = [g[0], g[1]]; place = g[2]; } }
+    if (!ll) return null;
+    const ago = (Date.now() - new Date(date + 'T12:00:00+09:00').getTime()) / 864e5;
+    if (ago < -15) return null; // 16일보다 먼 미래는 예보가 없어요
+    const base = ago > 80 ? 'https://archive-api.open-meteo.com/v1/archive' : 'https://api.open-meteo.com/v1/forecast';
+    const u = `${base}?latitude=${ll[0].toFixed(3)}&longitude=${ll[1].toFixed(3)}&daily=weather_code,temperature_2m_max,temperature_2m_min,precipitation_sum&timezone=Asia%2FSeoul&start_date=${date}&end_date=${date}`;
+    const j = await (await fetch(u)).json(), dy = j.daily;
+    if (!dy || dy.weather_code?.[0] == null) return null;
+    return { code: dy.weather_code[0], tmax: Math.round(dy.temperature_2m_max[0]), tmin: Math.round(dy.temperature_2m_min[0]), rain: Math.round((dy.precipitation_sum[0] || 0) * 10) / 10, place, forecast: ago < 0 };
+  } catch (e) { return null; }
+}
+const wxHtml = p => { const w = p.weather; if (!w || w.code == null) return ''; const [, ic, tx] = wxOf(w.code);
+  return `<span class="wx" title="그날 날씨${w.place ? ' (' + esc(w.place) + ' 기준)' : ''}${w.forecast ? ', 예보' : ''}">${ic} ${tx} ${w.tmin}°/${w.tmax}°${w.rain ? ' · 비 ' + w.rain + 'mm' : ''}${w.forecast ? ' (예보)' : ''}</span>`; };
 
 // ---- 가족 지도 (네이버 지도, 키가 없으면 오픈스트리트맵으로 임시 표시) ----
 const MAP_CATS = [['all','전체'],['맛집','맛집'],['볼거리','볼거리'],['병원','병원'],['기타','기타']];
@@ -226,7 +260,7 @@ async function renderMap() {
   chips($('#mapFilter'), MAP_CATS, mapCat, 'mcat');
   const pts = mapPoints().filter(x => mapCat === 'all' || x.cat === mapCat);
   $('#mapList').innerHTML = pts.length ? sortByDate(pts.map(x => Object.assign(x.p, { _x: x }))).map(p => { const x = p._x; return `<div class="item"><div class="ph" style="background:${CAT_COLOR[x.cat]}22">${CAT_EMOJI[x.cat]}</div>
-    <div style="flex:1"><span class="tag">${esc(x.cat)}</span><h3 style="margin-top:6px">${esc(x.name)}</h3><p class="meta">${esc(fmtDate(p.date))}${by(p)}</p>
+    <div style="flex:1"><span class="tag">${esc(x.cat)}</span><h3 style="margin-top:6px">${esc(x.name)}</h3><p class="meta">${esc(fmtDate(p.date))}${by(p)}</p>${wxHtml(p)}
     <div class="row" style="margin-top:6px"><button type="button" class="ghost small" data-mapgo="${esc(p.id)}">지도에서 보기</button><a class="naver" href="${esc(naverAt(x.ll[0], x.ll[1], x.name.split(' · ')[0]))}" target="_blank" rel="noopener">N 네이버지도</a></div></div></div>`; }).join('')
     : emptyBox('아직 체크 포인트가 없어요', '맛집이나 병원에서 "여기 체크"를 누르면 위치가 남아요.', 'checkin');
   const el = $('#mapBox');
@@ -299,7 +333,7 @@ function renderHome() {
     const m = firstImage(p);
     const title = p.kind === 'health' ? memberName(p.member) + ' · ' + (p.hospital||'') : p.title;
     return `<div class="item">${m && p.kind!=='health' ? `<img src="${esc(src(m))}" alt="" loading="lazy" data-v="${esc(m.path)}">` : `<div class="ph">${esc(KIND[p.kind].slice(0,2))}</div>`}
-    <div><span class="tag ${p.kind==='health'?'h':''}">${esc(KIND[p.kind])}</span><h3 style="margin-top:6px">${esc(title)}</h3><p class="meta">${esc(fmtDate(p.date))}${by(p)}</p></div></div>`;
+    <div><span class="tag ${p.kind==='health'?'h':''}">${esc(KIND[p.kind])}</span><h3 style="margin-top:6px">${esc(title)}</h3><p class="meta">${esc(fmtDate(p.date))}${by(p)}</p>${wxHtml(p)}</div></div>`;
   }).join('') : emptyBox('아직 올라온 소식이 없어요', '아래 가운데 + 버튼으로 첫 기록을 남겨 보세요. 사진·영상은 "사진" 메뉴의 드라이브 폴더에 올려요.', 'diary');
 }
 function renderAlbum() {
@@ -320,7 +354,7 @@ function renderHealth() {
     el.innerHTML = list.length ? '<div class="grid">' + list.map(p => `<article class="card">${firstImage(p) ? mediaHtml([firstImage(p)], 'cover') : ''}<div class="body">
       <span><span class="tag h">${esc(memberName(p.member))}</span></span>
       <h3>${esc(p.hospital)}${p.dept ? ' · ' + esc(p.dept) : ''}</h3>
-      <p class="meta">${esc(fmtDate(p.date))}${p.doctorName ? ' · ' + esc(p.doctorName) : ''}${by(p)}</p>
+      <p class="meta">${esc(fmtDate(p.date))}${p.doctorName ? ' · ' + esc(p.doctorName) : ''}${by(p)}</p>${wxHtml(p)}
       ${p.symptom ? `<div><b>아픈 곳</b> ${esc(p.symptom)}</div>` : ''}
       ${p.content ? `<div><b>진료 내용</b> ${esc(p.content)}</div>` : ''}
       ${p.diagnosis ? `<div><b>진단</b> ${esc(p.diagnosis)}</div>` : ''}
@@ -401,7 +435,7 @@ function renderPlaces() {
   $('#placeList').innerHTML = list.length ? list.map(p => `<article class="card">${firstImage(p) ? mediaHtml([firstImage(p)], 'cover') : ''}<div class="body">
     <div class="row" style="justify-content:space-between"><span class="tag">${esc(p.ptype || '장소')}</span>${p.author ? `<span class="by">추천 ${esc(p.author)}</span>` : ''}</div>
     <h3><a href="${esc(naverMap(p))}" target="_blank" rel="noopener" style="color:inherit">${esc(p.title)}</a></h3>
-    <p class="meta">${esc(p.area||'')}${p.date ? ' · ' + esc(fmtDate(p.date)) + ' 다녀옴' : ''}</p>
+    <p class="meta">${esc(p.area||'')}${p.date ? ' · ' + esc(fmtDate(p.date)) + ' 다녀옴' : ''}</p>${wxHtml(p)}
     ${p.desc ? `<div>${esc(p.desc)}</div>` : ''}
     <a class="naver" href="${esc(naverMap(p))}" target="_blank" rel="noopener">N 네이버지도에서 보기</a>
     ${rateBox(p)}
@@ -410,7 +444,7 @@ function renderPlaces() {
 function renderDiary() {
   const list = sortByDate(posts.filter(p => p.kind === 'diary' || p.kind === 'photo'));
   $('#diaryList').innerHTML = list.length ? list.map(p => `<article class="card"><div class="body">
-    <span><span class="tag">${esc(fmtDate(p.date) || '날짜 없음')}</span></span><h3>${esc(p.title)}</h3>
+    <span class="row" style="gap:6px"><span class="tag">${esc(fmtDate(p.date) || '날짜 없음')}</span>${wxHtml(p)}</span><h3>${esc(p.title)}</h3>
     ${p.where ? `<p class="meta">${esc(p.where)}</p>` : ''}<p class="meta">${esc(KIND[p.kind])}${by(p)}</p>
     ${p.desc ? `<div style="white-space:pre-wrap">${esc(p.desc)}</div>` : ''}
     ${(p.media||[]).length ? `<div class="thumbs">${mediaHtml(p.media)}</div>` : ''}${actions(p)}</div></article>`).join('') : emptyBox('기록이 없어요', '오늘 가족과 뭘 했는지 남겨 보세요.', 'diary');
@@ -506,6 +540,11 @@ $('#form').addEventListener('submit', async e => {
       for (let i = 0; i < files.length; i++) { $('#prog').textContent = `파일 올리는 중 ${i+1}/${files.length}: ${files[i].name}`; media.push(await uploadFile(files[i])); }
       const { title = '', member = '', ...rest } = out; let date = out.date || ''; delete rest.date;
       if (!date && !editing && ['notice','history','insurance'].includes(curKind)) date = today();
+      if (WX_KINDS.includes(curKind) && date) {
+        const locKey = rest.geo || rest.area || rest.where || '';
+        if (editing && editing.weather && editing.date === date && (editing.geo || editing.area || editing.where || '') === locKey) rest.weather = editing.weather;
+        else { $('#prog') && ($('#prog').textContent = '그날 날씨 찾는 중…'); const w = await fetchWeather(date, rest); if (w) rest.weather = w; }
+      }
       const row = { kind: curKind, title, date: date || null, member_id: member || null, data: rest, media };
       const removed = editing ? (editing.media||[]).filter(m => !media.some(x => x.path === m.path)).map(m => m.path) : [];
       const q = editing ? sb.from('posts').update({...row, edited_at: new Date().toISOString()}).eq('id', editing.id) : sb.from('posts').insert({...row, created_by: me.id, author_name: myName});
