@@ -20,7 +20,7 @@ function makeDemoClient() {
   const uid = () => Math.random().toString(36).slice(2, 10);
   const now = Date.now(), iso = d => new Date(now - d * 864e5).toISOString();
   const dd = d => { const x = new Date(now - d * 864e5); return x.getFullYear() + '-' + String(x.getMonth()+1).padStart(2,'0') + '-' + String(x.getDate()).padStart(2,'0'); };
-  const FAM = [['박옥경','엄마·할머니'],['장순조','형·아빠'],['장미','누나·고모'],['정진성','매형·고모부'],['장순제','삼촌 (나)'],['장민지','큰조카'],['장현지','작은조카'],['똘이','멍멍이'],['다운이','멍멍이'],['태양이','멍멍이']]; // 미리보기용 가족 (기록 내용은 모두 예시)
+  const FAM = [['박옥경','할머니'],['장순조','아빠'],['장미','고모'],['정진성','고모부'],['장순제','삼촌'],['장민지','큰조카'],['장현지','작은조카'],['태양이','할머니 강아지'],['똘이','아빠 강아지'],['다운이','고모 강아지']]; // 미리보기용 가족 (기록 내용은 모두 예시)
   const M = FAM.map(([n, r], i) => ({ id: 'm' + i, name: n, relation: r, sort_order: (i + 1) * 10, birth: null, blood: '', allergy: '', conditions: '', meds: '', doctor: '', contact: '', notice: '', created_at: iso(30 - i) }));
   const P = (kind, title, d, member_id, data, author) => ({ id: uid(), kind, title, date: dd(d), member_id, data, media: [], author_name: author, created_at: iso(d) });
   const pl = P('place', '해운대 돼지국밥', 5, null, { ptype: '맛집', area: '부산 해운대구', desc: '수육 백반 추천 (예시)', link: '' }, '장민지');
@@ -134,7 +134,9 @@ function allMedia() { const out = []; for (const p of sortByDate(posts)) for (co
 
 const isPet = m => /멍멍이|강아지|반려/.test(m.relation || '');
 const avName = m => isPet(m) ? (m.name || '?').slice(0, 3) : (m.name || '?').slice(-2);
-const shortRel = m => (m.relation || m.name || '').split(/[·,\s]/)[0] || m.name;
+const EMOJI = [['할머니','👵'],['할아버지','👴'],['고모부','👨'],['이모부','👨'],['아빠','👨'],['엄마','👩'],['고모','👩'],['이모','👩'],['삼촌','🧑'],['조카','🧒']];
+const emojiOf = m => isPet(m) ? '🐶' : ((EMOJI.find(([k]) => (m.relation || '').includes(k)) || [, '🙂'])[1]);
+const shortRel = m => isPet(m) ? (m.relation || '강아지') : ((m.relation || m.name || '').split(/[·,\s]/)[0] || m.name);
 const AV = ['#f2d6d6','#e8d9ea','#f6e3cf','#dfe7ef','#e6ecd9','#f3dfe8'];
 const ICON = {
   photo:'<rect x="3" y="5" width="18" height="14" rx="3"/><circle cx="9" cy="11" r="2"/><path d="m21 17-5-5-8 7"/>',
@@ -149,7 +151,7 @@ function renderNotices() {
 }
 function renderHome() {
   renderNotices();
-  $('#sosMembers').innerHTML = members.map((m, i) => `<button type="button" data-em="${esc(m.id)}" aria-label="${esc(m.name)} 응급 카드"><span class="av${isPet(m) && (m.name||'').length > 2 ? ' sm' : ''}" style="background:${AV[i % AV.length]}">${esc(avName(m))}</span>${esc(shortRel(m))}</button>`).join('')
+  $('#sosMembers').innerHTML = members.map((m, i) => `<button type="button" data-em="${esc(m.id)}" aria-label="${esc(m.name)} 응급 카드"><span class="av${isPet(m) && (m.name||'').length > 2 ? ' sm' : ''}" style="background:${AV[i % AV.length]}">${esc(avName(m))}<i class="em" aria-hidden="true">${emojiOf(m)}</i></span>${esc(shortRel(m))}</button>`).join('')
     + `<button type="button" data-addmember="1" aria-label="가족 추가"><span class="av" style="background:var(--card);color:var(--sub)">+</span>추가</button>`;
   const cnt = k => posts.filter(p => p.kind === k).length;
   const t = today();
@@ -202,7 +204,7 @@ function renderHealth() {
     const ms = members.filter(m => who(m.id));
     el.innerHTML = ms.map(m => {
       const rows = posts.filter(p => p.kind === 'history' && p.member === m.id).sort((a,b) => (b.when||'').localeCompare(a.when||''));
-      return `<div class="memtitle"><h3>${esc(m.name)}</h3><span>${esc(m.relation||'')}</span></div>` + (rows.length
+      return `<div class="memtitle"><h3>${emojiOf(m)} ${esc(m.name)}</h3><span>${esc(m.relation||'')}</span></div>` + (rows.length
         ? `<div class="scroll"><table class="hist stack"><thead><tr><th>언제</th><th>종류</th><th>병명·내용</th><th>병원</th><th>메모</th><th></th></tr></thead><tbody>${rows.map(p => `<tr><td>${esc(p.when||'')}</td><td>${esc(p.htype||'')}</td><td><b>${esc(p.title)}</b></td><td>${esc(p.hospital||'')}</td><td>${esc(p.note||'')}</td><td><button type="button" class="ghost small" data-edit="${esc(p.id)}">수정</button> <button type="button" class="ghost small" data-del="${esc(p.id)}">삭제</button></td></tr>`).join('')}</tbody></table></div>`
         : `<p class="meta">아직 적은 병력이 없어요. <button type="button" class="ghost small" data-addfor="history:${esc(m.id)}">병력 추가</button></p>`);
     }).join('') || emptyBox('가족을 먼저 등록해 주세요', '', '');
@@ -232,7 +234,7 @@ function renderEmergency() {
   const pastHist = posts.filter(p => p.kind === 'history' && p.member === m.id).sort((a,b) => (b.when||'').localeCompare(a.when||''));
   const ins = posts.filter(p => p.kind === 'insurance' && p.member === m.id);
   $('#emCard').innerHTML = `<div class="ecard" id="ecard">
-   <div class="name"><div><h2 style="font-size:clamp(34px,6vw,52px)">${esc(m.name)}</h2><p class="meta" style="font-size:17px;margin:6px 0 0">${esc([m.relation, m.birth ? fmtDate(m.birth) + ' 생 (' + age(m.birth) + ')' : ''].filter(Boolean).join(' · '))}</p></div>
+   <div class="name"><div><h2 style="font-size:clamp(34px,6vw,52px)">${emojiOf(m)} ${esc(m.name)}</h2><p class="meta" style="font-size:17px;margin:6px 0 0">${esc([m.relation, m.birth ? fmtDate(m.birth) + ' 생 (' + age(m.birth) + ')' : ''].filter(Boolean).join(' · '))}</p></div>
     <div class="row"><button type="button" class="red" id="copyEm">텍스트 복사</button><button type="button" class="ghost" id="fullEm">크게 보기</button><button type="button" class="ghost" data-editmember="${esc(m.id)}">수정</button></div></div>
    <p id="copyMsg" class="meta" role="status" style="margin:0"></p>
    <dl>
@@ -286,7 +288,7 @@ function renderDiary() {
 }
 function renderFamily() {
   $('#memberList').innerHTML = members.length ? members.map(m => `<article class="card"><div class="body">
-    <h3>${esc(m.name)}</h3><p class="meta">${esc([m.relation, m.blood ? '혈액형 ' + m.blood : '', age(m.birth)].filter(Boolean).join(' · '))}</p>
+    <h3>${emojiOf(m)} ${esc(m.name)}</h3><p class="meta">${esc([m.relation, m.blood ? '혈액형 ' + m.blood : '', age(m.birth)].filter(Boolean).join(' · '))}</p>
     ${m.allergy ? `<div><b>알레르기</b> ${esc(m.allergy)}</div>` : ''}
     <div class="row" style="margin-top:auto;padding-top:8px"><button type="button" class="red small" data-em="${esc(m.id)}">응급 카드</button><button type="button" class="ghost small" data-editmember="${esc(m.id)}">수정</button><button type="button" class="ghost small" data-delmember="${esc(m.id)}">삭제</button></div></div></article>`).join('')
     : `<div class="empty"><h3>등록된 가족이 없어요</h3><p>가족 한 명씩 이름과 건강 정보를 적어 주세요.</p><button type="button" data-addmember="1">가족 추가</button></div>`;
@@ -489,7 +491,7 @@ function setMe(id) {
 function showScreen(which) { // 'who' | 'app'
   const app = which === 'app';
   $('#login').hidden = app; $('#app').hidden = !app; $('#nav').hidden = !app;
-  if (!app) $('#whoList').innerHTML = members.filter(m => !isPet(m)).map(m => `<button type="button" data-pick="${esc(m.id)}">${esc(m.name)}<small>${esc(m.relation||'')}</small></button>`).join('') || '<p class="meta">등록된 가족이 없어요.</p>';
+  if (!app) $('#whoList').innerHTML = members.filter(m => !isPet(m)).map(m => `<button type="button" data-pick="${esc(m.id)}">${emojiOf(m)} ${esc(m.name)}<small>${esc(m.relation||'')}</small></button>`).join('') || '<p class="meta">등록된 가족이 없어요.</p>';
 }
 $('#whoList').addEventListener('click', e => {
   const b = e.target.closest('[data-pick]'); if (!b) return;
