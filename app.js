@@ -18,20 +18,20 @@ function makeDemoClient() {
   const uid = () => Math.random().toString(36).slice(2, 10);
   const now = Date.now(), iso = d => new Date(now - d * 864e5).toISOString();
   const dd = d => { const x = new Date(now - d * 864e5); return x.getFullYear() + '-' + String(x.getMonth()+1).padStart(2,'0') + '-' + String(x.getDate()).padStart(2,'0'); };
-  const FAM = [['김할머니','할머니'],['김아빠','아빠'],['김엄마','엄마'],['김첫째','첫째'],['김둘째','둘째']]; // 미리보기용 예시 가족 (실제 가족은 Supabase에)
+  const FAM = [['박옥경','엄마·할머니'],['장순조','형·아빠'],['장미','누나·고모'],['정진성','매형·고모부'],['장순제','삼촌 (나)'],['장민지','큰조카'],['장현지','작은조카']]; // 미리보기용 가족 (기록 내용은 모두 예시)
   const M = FAM.map(([n, r], i) => ({ id: 'm' + i, name: n, relation: r, sort_order: (i + 1) * 10, birth: null, blood: '', allergy: '', conditions: '', meds: '', doctor: '', contact: '', notice: '', created_at: iso(30 - i) }));
   const P = (kind, title, d, member_id, data, author) => ({ id: uid(), kind, title, date: dd(d), member_id, data, media: [], author_name: author, created_at: iso(d) });
-  const pl = P('place', '해운대 돼지국밥', 5, null, { ptype: '맛집', area: '부산 해운대구', desc: '수육 백반 추천 (예시)', link: '' }, '김첫째');
-  const db = { members: M, profiles: [{ id: 'demo', name: '김엄마' }], ratings: [
-      { id: pl.id + '_a', post_id: pl.id, rater_id: 'a', rater_name: '김첫째', stars: 5 },
-      { id: pl.id + '_b', post_id: pl.id, rater_id: 'b', rater_name: '김아빠', stars: 4 }],
+  const pl = P('place', '해운대 돼지국밥', 5, null, { ptype: '맛집', area: '부산 해운대구', desc: '수육 백반 추천 (예시)', link: '' }, '장민지');
+  const db = { members: M, profiles: [{ id: 'demo', name: '장미' }], ratings: [
+      { id: pl.id + '_a', post_id: pl.id, rater_id: 'a', rater_name: '장민지', stars: 5 },
+      { id: pl.id + '_b', post_id: pl.id, rater_id: 'b', rater_name: '장순조', stars: 4 }],
     posts: [
-    P('notice', '설날 할머니 댁 모임 (예시)', 1, null, { body: '오전 11시까지 모여요. 음식은 각자 한 가지씩!', pin: '고정' }, '김엄마'),
-    P('health', '', 2, 'm1', { hospital: '예시정형외과', dept: '정형외과', doctorName: '김OO 원장', symptom: '오른쪽 무릎 통증', content: 'X-ray상 연골이 닳았다고 함', diagnosis: '무릎 관절염', treatment: '소염제 2주', next: dd(-3), memo: '' }, '김엄마'),
+    P('notice', '설날 할머니 댁 모임 (예시)', 1, null, { body: '오전 11시까지 모여요. 음식은 각자 한 가지씩!', pin: '고정' }, '장미'),
+    P('health', '', 2, 'm1', { hospital: '예시정형외과', dept: '정형외과', doctorName: '김OO 원장', symptom: '오른쪽 무릎 통증', content: 'X-ray상 연골이 닳았다고 함', diagnosis: '무릎 관절염 (예시)', treatment: '소염제 2주', next: dd(-3), memo: '' }, '장미'),
     pl,
-    P('diary', '제주도 가족여행 첫날 (예시)', 10, null, { where: '성산일출봉', desc: '새벽에 올라가서 해 뜨는 걸 봤어요.' }, '김아빠'),
-    P('history', '고혈압 진단', 900, 'm1', { when: '2018년', htype: '질병', hospital: '예시내과', note: '혈압약 복용 중 (예시)' }, '김엄마'),
-    P('insurance', '국민건강보험 (예시)', 3, 'm1', { company: '국민건강보험공단', policyNo: '', phone: '1577-1000', claimUrl: '', memo: '' }, '김엄마')
+    P('diary', '제주도 가족여행 첫날 (예시)', 10, null, { where: '성산일출봉', desc: '새벽에 올라가서 해 뜨는 걸 봤어요.' }, '장순조'),
+    P('history', '고혈압 진단 (예시)', 900, 'm1', { when: '2018년', htype: '질병', hospital: '예시내과', note: '혈압약 복용 중 (예시)' }, '장미'),
+    P('insurance', '국민건강보험 (예시)', 3, 'm1', { company: '국민건강보험공단', policyNo: '', phone: '1577-1000', claimUrl: '', memo: '' }, '장미')
   ] };
   const files = {};
   const q = (table) => {
