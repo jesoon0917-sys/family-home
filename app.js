@@ -20,7 +20,7 @@ function makeDemoClient() {
   const uid = () => Math.random().toString(36).slice(2, 10);
   const now = Date.now(), iso = d => new Date(now - d * 864e5).toISOString();
   const dd = d => { const x = new Date(now - d * 864e5); return x.getFullYear() + '-' + String(x.getMonth()+1).padStart(2,'0') + '-' + String(x.getDate()).padStart(2,'0'); };
-  const FAM = [['박옥경','엄마·할머니'],['장순조','형·아빠'],['장미','누나·고모'],['정진성','매형·고모부'],['장순제','삼촌 (나)'],['장민지','큰조카'],['장현지','작은조카']]; // 미리보기용 가족 (기록 내용은 모두 예시)
+  const FAM = [['박옥경','엄마·할머니'],['장순조','형·아빠'],['장미','누나·고모'],['정진성','매형·고모부'],['장순제','삼촌 (나)'],['장민지','큰조카'],['장현지','작은조카'],['똘이','멍멍이'],['다운이','멍멍이'],['태양이','멍멍이']]; // 미리보기용 가족 (기록 내용은 모두 예시)
   const M = FAM.map(([n, r], i) => ({ id: 'm' + i, name: n, relation: r, sort_order: (i + 1) * 10, birth: null, blood: '', allergy: '', conditions: '', meds: '', doctor: '', contact: '', notice: '', created_at: iso(30 - i) }));
   const P = (kind, title, d, member_id, data, author) => ({ id: uid(), kind, title, date: dd(d), member_id, data, media: [], author_name: author, created_at: iso(d) });
   const pl = P('place', '해운대 돼지국밥', 5, null, { ptype: '맛집', area: '부산 해운대구', desc: '수육 백반 추천 (예시)', link: '' }, '장민지');
@@ -132,6 +132,8 @@ const firstImage = p => (p.media||[]).find(x => x.type === 'image');
 
 function allMedia() { const out = []; for (const p of sortByDate(posts)) for (const m of p.media||[]) if (!['health','history','insurance'].includes(p.kind) && m.type !== 'pdf') out.push({m,p}); return out; }
 
+const isPet = m => /멍멍이|강아지|반려/.test(m.relation || '');
+const avName = m => isPet(m) ? (m.name || '?').slice(0, 3) : (m.name || '?').slice(-2);
 const shortRel = m => (m.relation || m.name || '').split(/[·,\s]/)[0] || m.name;
 const AV = ['#f2d6d6','#e8d9ea','#f6e3cf','#dfe7ef','#e6ecd9','#f3dfe8'];
 const ICON = {
@@ -147,7 +149,7 @@ function renderNotices() {
 }
 function renderHome() {
   renderNotices();
-  $('#sosMembers').innerHTML = members.map((m, i) => `<button type="button" data-em="${esc(m.id)}" aria-label="${esc(m.name)} 응급 카드"><span class="av" style="background:${AV[i % AV.length]}">${esc((m.name||'?').slice(-2))}</span>${esc(shortRel(m))}</button>`).join('')
+  $('#sosMembers').innerHTML = members.map((m, i) => `<button type="button" data-em="${esc(m.id)}" aria-label="${esc(m.name)} 응급 카드"><span class="av${isPet(m) && (m.name||'').length > 2 ? ' sm' : ''}" style="background:${AV[i % AV.length]}">${esc(avName(m))}</span>${esc(shortRel(m))}</button>`).join('')
     + `<button type="button" data-addmember="1" aria-label="가족 추가"><span class="av" style="background:var(--card);color:var(--sub)">+</span>추가</button>`;
   const cnt = k => posts.filter(p => p.kind === k).length;
   const t = today();
@@ -487,7 +489,7 @@ function setMe(id) {
 function showScreen(which) { // 'who' | 'app'
   const app = which === 'app';
   $('#login').hidden = app; $('#app').hidden = !app; $('#nav').hidden = !app;
-  if (!app) $('#whoList').innerHTML = members.map(m => `<button type="button" data-pick="${esc(m.id)}">${esc(m.name)}<small>${esc(m.relation||'')}</small></button>`).join('') || '<p class="meta">등록된 가족이 없어요.</p>';
+  if (!app) $('#whoList').innerHTML = members.filter(m => !isPet(m)).map(m => `<button type="button" data-pick="${esc(m.id)}">${esc(m.name)}<small>${esc(m.relation||'')}</small></button>`).join('') || '<p class="meta">등록된 가족이 없어요.</p>';
 }
 $('#whoList').addEventListener('click', e => {
   const b = e.target.closest('[data-pick]'); if (!b) return;
