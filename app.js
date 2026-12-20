@@ -591,7 +591,7 @@ const R = {map:renderMap, home:renderHome, album:renderAlbum, health:renderHealt
 function render() {
   if (!me) return;
   for (const k in R) $('#v-' + k).hidden = k !== route;
-  document.querySelectorAll('#nav a').forEach(a => a.getAttribute('href') === '#' + route ? a.setAttribute('aria-current','page') : a.removeAttribute('aria-current'));
+  document.querySelectorAll('#nav a').forEach(a => a.getAttribute('href') === '#' + (route === 'emergency' ? 'health' : route) ? a.setAttribute('aria-current','page') : a.removeAttribute('aria-current'));
   R[route]();
 }
 function go() { const h = location.hash.slice(1); route = R[h] ? h : 'home'; render(); }
