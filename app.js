@@ -37,7 +37,7 @@ function makeDemoClient() {
     Object.assign(P('diary', '제주도 가족여행 첫날 (예시)', 10, null, { where: '성산일출봉', layout: '뉴스레터', desc: '새벽 다섯 시에 일어나 성산일출봉에 올랐어요. 바람이 차가웠지만 다 같이 손잡고 올라가니 금방이었어요.\n\n---꽃\n\n점심에는 바닷가를 걸었어요. 민지랑 현지가 파도 쫓아다니느라 신발이 다 젖었어요.\n\n숙소 앞 꽃길에서 할머니가 제일 예쁘다고 하셨어요. 내년에도 꼭 다시 오기로 약속!', weather: { code: 3, tmax: 12, tmin: 7, rain: 0, place: '' } }, '장순조'), { media: [{ path: 'demo/1.svg', type: 'image' }, { path: 'demo/2.svg', type: 'image' }, { path: 'demo/3.svg', type: 'image' }] }),
     Object.assign(P('post', '할머니 생신 잔치 (예시)', 3, null, { board: '일상', pin: false, html: '<h3>할머니 77번째 생신 🎂</h3><p>온 가족이 모여 <b>할머니 생신</b>을 축하했어요. 미역국은 고모가, 갈비찜은 아빠가 했어요.</p><div class="w-collage w-c3"><img data-path="demo/1.svg"><img data-path="demo/2.svg"><img data-path="demo/3.svg"></div><blockquote class="w-q2">"너희들이 다 모이니 이게 제일 좋은 선물이다" - 할머니</blockquote><div class="w-hr3 w-hrd">✿ ❀ ✿</div><p>다음 모임 메뉴도 정해요!</p><div class="w-poll" data-poll="demo1" data-q="설날 메뉴 뭐 먹을까?" data-opts="갈비찜|잡채|떡국"></div><div class="w-place"><b>📍 할머니 댁</b><span>부산 해운대구</span></div>' }, '장미'), { media: [{ path: 'demo/1.svg', type: 'image' }, { path: 'demo/2.svg', type: 'image' }, { path: 'demo/3.svg', type: 'image' }] }),
     P('history', '고혈압 진단 (예시)', 900, 'm1', { when: '2018년', htype: '질병', hospital: '예시내과', note: '혈압약 복용 중 (예시)' }, '장미'),
-    P('insurance', '국민건강보험 (예시)', 3, 'm1', { company: '국민건강보험공단', policyNo: '', phone: '1577-1000', claimUrl: '', memo: '' }, '장미')
+    P('insurance', '무배당 건강보험 (예시)', 3, 'm1', { company: 'DB손해보험', policyNo: '', phone: '1588-0100', claimUrl: '', memo: '' }, '장미')
   ] };
   const files = {};
   const q = (table) => {
@@ -84,7 +84,7 @@ const DRIVE_ID = cfg.DRIVE_FOLDER_ID || '';
 const DRIVE_URL = DRIVE_ID ? 'https://drive.google.com/drive/folders/' + encodeURIComponent(DRIVE_ID) : '';
 const PLACE_TYPES = ['맛집','카페','미용실','병원·약국','볼거리','여행지','숙소','생활','기타'];
 const INSURERS = [
- ['국민건강보험공단','https://www.nhis.or.kr'],['삼성화재','https://www.samsungfire.com'],['현대해상','https://www.hi.co.kr'],
+ ['삼성화재','https://www.samsungfire.com'],['현대해상','https://www.hi.co.kr'],
  ['DB손해보험','https://www.idbins.com'],['KB손해보험','https://www.kbinsure.co.kr'],['메리츠화재','https://www.meritzfire.com'],
  ['한화손해보험','https://www.hwgeneralins.com'],['롯데손해보험','https://www.lotteins.co.kr'],['흥국화재','https://www.heungkukfire.co.kr'],
  ['NH농협손해보험','https://www.nhfire.co.kr'],['삼성생명','https://www.samsunglife.com'],['한화생명','https://www.hanwhalife.com'],
@@ -117,7 +117,7 @@ const F = {
  diary:[{k:'date',l:'날짜',t:'date',req:1},{k:'title',l:'제목',req:1,ph:'예: 제주도 가족여행 첫날'},{k:'where',l:'어디서',ph:'예: 제주 서귀포'},{k:'geo',l:'위치 (GPS 체크)',t:'geo'},{k:'desc',l:'무엇을 했나요',t:'area'},{k:'files',l:'사진·동영상',t:'files',accept:'image/*,video/*'},{k:'layout',l:'글 모양',t:'layout'}],
  notice:[{k:'title',l:'제목',req:1,ph:'예: 1월 1일 할머니 댁 모임'},{k:'body',l:'내용',t:'area'},{k:'pin',l:'첫 화면 맨 위에 고정',t:'select',opts:['고정','고정 안 함']}],
  history:[{k:'member',l:'누구',t:'member',req:1},{k:'when',l:'언제',ph:'예: 2019년 3월'},{k:'htype',l:'종류',t:'select',opts:['질병','수술','입원','검사','예방접종','기타']},{k:'title',l:'병명·내용',req:1,ph:'예: 맹장 수술'},{k:'hospital',l:'병원'},{k:'note',l:'메모',t:'area'}],
- insurance:[{k:'member',l:'누구 보험',t:'member',req:1},{k:'company',l:'보험사',t:'select',opts:INSURERS.map(x => x[0])},{k:'title',l:'상품명',req:1,ph:'예: 무배당 실손의료비보험'},{k:'policyNo',l:'증권번호 (선택)'},{k:'phone',l:'보험사 전화'},{k:'claimUrl',l:'보험 청구 페이지 주소 (선택, 없으면 보험사 홈페이지)',t:'url'},{k:'memo',l:'보장 내용 메모',t:'area'},{k:'files',l:'약관·증권 (PDF, 사진)',t:'files',accept:'application/pdf,image/*'}],
+ insurance:[{k:'member',l:'누구 보험',t:'member',req:1},{k:'company',l:'보험사',t:'select',add:'insurance',opts:INSURERS.map(x => x[0])},{k:'title',l:'상품명',req:1,ph:'예: 무배당 실손의료비보험'},{k:'policyNo',l:'증권번호 (선택)'},{k:'phone',l:'보험사 전화'},{k:'claimUrl',l:'보험 청구 페이지 주소 (선택, 없으면 보험사 홈페이지)',t:'url'},{k:'memo',l:'보장 내용 메모',t:'area'},{k:'files',l:'약관·증권 (PDF, 사진)',t:'files',accept:'application/pdf,image/*'}],
  member:[{k:'name',l:'이름',req:1},{k:'relation',l:'호칭',ph:'예: 엄마·할머니'},{k:'birth',l:'생년월일 (숫자 8자리)',t:'birth',ph:'예: 19500320'},{k:'blood',l:'혈액형',t:'select',opts:['','A','B','O','AB','A+','A-','B+','B-','O+','O-','AB+','AB-','모름']},{k:'allergy',l:'알레르기 (약, 음식)',t:'area',ph:'없으면 "없음"'},{k:'conditions',l:'지병·과거 수술',t:'area',ph:'예: 고혈압, 당뇨, 2019년 맹장 수술'},{k:'meds',l:'지금 먹는 약',t:'area'},{k:'doctor',l:'다니는 병원·주치의',t:'area'},{k:'contact',l:'보호자 연락처',t:'area',ph:'이름과 전화번호'},{k:'notice',l:'의사에게 꼭 알릴 것',t:'area'}]
 };
 
@@ -637,6 +637,11 @@ function fieldHtml(f, val) {
   if (f.t === 'files') return `<label for="${id}">${f.l} <small>(사진 ${MAX_FILES}장, 동영상 ${MAX_VIDEO_MB}MB까지)</small><input id="${id}" type="file" multiple accept="${f.accept}"></label><div id="keep" class="thumbs"></div><div id="pend" class="thumbs pend"></div><p class="meta" id="pendHint" style="margin:0" hidden>사진·영상 아래 "편집"을 누르면 자르기, 필터, 글자, 스티커, 자막 등을 넣을 수 있어요.</p><div id="prog" class="prog"></div>`;
   if (f.t === 'area' && f.k === 'desc' && curKind === 'diary') return `<label for="${id}">${f.l}${r}</label><div class="divbar"><span>구분선 넣기</span>${DIVIDERS.map(([k, l]) => `<button type="button" class="ghost small" data-divider="${k}">${l}</button>`).join('')}</div><textarea id="${id}" rows="7" placeholder="${esc(f.ph||'')}"${req}>${esc(val)}</textarea>`;
   if (f.t === 'area') return `<label for="${id}">${f.l}${r}<textarea id="${id}" placeholder="${esc(f.ph||'')}"${req}>${esc(val)}</textarea></label>`;
+  if (f.t === 'select' && f.add) { // 목록에 없는 항목은 '＋ 항목 추가'로 직접 넣기 (가족이 넣은 이름도 목록에 모임)
+    const extra = [...new Set([...posts.filter(p => p.kind === f.add).map(p => p[f.k]), val].filter(o => o && !f.opts.includes(o)))];
+    const opts = [...f.opts.filter(o => o !== '기타'), ...extra, ...(f.opts.includes('기타') ? ['기타'] : [])];
+    return `<label for="${id}">${f.l}${r}</label><div class="addsel"><select id="${id}">${opts.map(o => `<option value="${esc(o)}"${o===val?' selected':''}>${esc(o||'선택 안 함')}</option>`).join('')}</select><button type="button" class="ghost small" data-addopt="${id}">＋ 항목 추가</button></div><div class="addopt" id="${id}_add" hidden><input type="text" maxlength="30" placeholder="추가할 이름 (예: 우체국보험)" aria-label="추가할 항목 이름"><button type="button" class="small" data-addok="${id}">추가</button></div>`;
+  }
   if (f.t === 'select') return `<label for="${id}">${f.l}${r}<select id="${id}">${f.opts.map(o => `<option value="${esc(o)}"${o===val?' selected':''}>${esc(o||'선택 안 함')}</option>`).join('')}</select></label>`;
   if (f.t === 'member') return `<label for="${id}">${f.l}${r}<select id="${id}"${req}><option value="">가족 선택</option>${members.map(m => `<option value="${esc(m.id)}"${m.id===val?' selected':''}>${esc(m.name)}</option>`).join('')}</select></label>${members.length ? '' : '<p class="err">먼저 "가족" 메뉴에서 가족을 등록해 주세요.</p>'}`;
   if (f.t === 'layout') { const v = val || '뉴스레터'; return `<fieldset class="lay"><legend>${f.l} <small>(빈 줄로 문단을 나누면 사진마다 한 문단씩 붙어요)</small></legend><input type="hidden" id="${id}" value="${esc(v)}">
@@ -785,6 +790,10 @@ document.addEventListener('click', async e => {
   if (d.cal) { calM += +d.cal; if (calM < 0) { calM = 11; calY--; } if (calM > 11) { calM = 0; calY++; } return renderCalendar(); }
   if (d.day && t.tagName === 'BUTTON') { calSel = d.day; renderCalendar(); setTimeout(() => $('#calQuick input[name=t]')?.focus({ preventScroll: true }), 30); $('#calQuick')?.scrollIntoView({ block: 'nearest', behavior: 'smooth' }); return; }
   if (d.caltoday) { const n = new Date(); calY = n.getFullYear(); calM = n.getMonth(); calSel = today(); return renderCalendar(); }
+  if (d.addopt) { const b = $('#' + d.addopt + '_add'); b.hidden = !b.hidden; if (!b.hidden) b.querySelector('input').focus(); return; }
+  if (d.addok) { const b = $('#' + d.addok + '_add'), inp = b.querySelector('input'), v = inp.value.trim(), sel = $('#' + d.addok); if (!v) return inp.focus();
+    let o = [...sel.options].find(x => x.value === v); if (!o) { o = new Option(v, v); const etc = [...sel.options].find(x => x.value === '기타'); sel.insertBefore(o, etc || null); }
+    sel.value = v; inp.value = ''; b.hidden = true; return; }
   if (d.openpost) return openPost(d.openpost);
   if (d.route) { try { goRoute(JSON.parse(d.route)); } catch (err) {} return; }
   if (d.calgps) { const f = $('#calQuick'), msg = $('#calQmsg'); msg.textContent = '위치 찾는 중…'; try { f.g.value = await getGPS(); msg.textContent = '📍 지금 위치를 넣었어요'; if (!f.w.value) f.w.value = '체크한 위치'; } catch (err) { msg.textContent = err.message; } return; }
