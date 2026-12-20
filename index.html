@@ -8,7 +8,7 @@
 <meta name="claude:search" content="가족끼리만 쓰는 공유 홈페이지 미리보기입니다. 가족 얼굴 동그라미, 자두색 응급 카드, 사진·병원 기록·맛집·우리 기록 타일과 최근 소식이 있고, 아래에 떠 있는 메뉴로 이동합니다. 연한 장밋빛의 부드러운 모바일 앱 같은 모양입니다.">
 <meta name="description" content="가족끼리만 쓰는 공유 홈페이지입니다. 사진과 동영상을 올리고, 병원 다녀온 기록을 남기고, 가족 구성원별 응급 의료 카드를 의사에게 바로 보여줄 수 있습니다. 맛집과 볼거리, 다녀온 곳과 일상 기록도 함께 모읍니다. 노란 바탕의 따뜻한 가족 앨범 겸 건강 수첩 같은 모양입니다.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Gowun+Batang:wght@400;700&family=Noto+Sans+KR:wght@300;400;500;700&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Gowun+Batang:wght@400;700&family=Noto+Sans+KR:wght@300;400;500;700&family=Nanum+Pen+Script&family=Jua&display=swap" rel="stylesheet">
 <style>
 :root{color-scheme:light dark;
 --bg:light-dark(#fbf1ef,#1d1117);--ink:light-dark(#3e1a2f,#f6e4ec);--sub:light-dark(#8f6676,#c9a6b4);
@@ -138,6 +138,52 @@ table.hist th{font-size:13px;color:var(--sub);background:var(--soft)}
 .memtitle{margin:22px 0 10px;display:flex;align-items:baseline;gap:8px}
 .memtitle span{font-size:14px;color:var(--sub)}
 footer{padding-block:12px 20px;color:var(--sub);font-size:13px}
+/* 구분선 */
+.divbar{display:flex;flex-wrap:wrap;gap:6px;align-items:center;font-size:13px;color:var(--sub);margin:-6px 0 -4px}
+.divbar button{min-height:30px;padding:2px 10px;font-size:12.5px}
+.dv{margin:6px 0;text-align:center;color:var(--pink);letter-spacing:.5em;font-size:15px}
+hr.dv.line{border:0;height:1px;background:linear-gradient(90deg,transparent,var(--pink),transparent);letter-spacing:0}
+.dv.dots{letter-spacing:.35em;color:#c99aa9}
+.dv.wave{height:12px;background:radial-gradient(circle at 6px -2px,transparent 6px,var(--pink) 6.5px,var(--pink) 7.5px,transparent 8px) 0 0/12px 12px repeat-x;opacity:.8;width:60%;margin-inline:auto}
+/* 고른 파일 */
+.pend .pf{position:relative;border-radius:14px;overflow:hidden;background:var(--line)}
+.pend .pf img,.pend .pf video{width:100%;aspect-ratio:1;object-fit:cover;display:block}
+.pend .pfv{position:absolute;top:6px;left:6px;background:rgba(62,26,47,.7);color:#fff;font-size:11px;padding:1px 6px;border-radius:6px}
+.pend .pfb{position:absolute;left:4px;right:4px;bottom:4px;display:flex;gap:4px}
+.pend .pfb button{flex:1;min-height:30px;padding:2px 4px;font-size:12px}
+.pend .pfb .ghost{background:rgba(255,255,255,.9)}
+.pend{grid-template-columns:repeat(auto-fill,minmax(104px,1fr))}
+/* 편집기 */
+.ed{border:0;padding:0;width:100vw;height:100dvh;max-width:none;max-height:none;margin:0;background:#1d1418;color:#fff;display:none}
+.ed[open]{display:flex;flex-direction:column}
+.ed::backdrop{background:#1d1418}
+.ed-top{display:flex;align-items:center;justify-content:space-between;padding:10px 12px;gap:8px}
+.ed-top b{font-family:"Gowun Batang",serif;font-size:17px}
+.ed-top .ghost{color:#fff;border-color:rgba(255,255,255,.3);background:transparent}
+.ed-stage{flex:1;min-height:0;display:grid;place-items:center;padding:6px 10px;overflow:hidden;background:repeating-conic-gradient(#2a1f24 0 25%,#241a1f 0 50%) 0 0/24px 24px}
+.ed-cv{max-width:100%;max-height:100%;touch-action:none;box-shadow:0 10px 30px rgba(0,0,0,.5);border-radius:4px}
+.ed-tabs{display:flex;gap:4px;overflow-x:auto;padding:8px 10px 0;scrollbar-width:none;background:#2a1f24}
+.ed-tabs button{flex:none;background:transparent;color:#d9c3cc;border-radius:12px 12px 0 0;min-height:38px;padding:6px 12px;font-size:14px}
+.ed-tabs button[aria-selected="true"]{background:#3a2a31;color:#fff;font-weight:700}
+.ed-panel{background:#3a2a31;padding:12px 14px calc(14px + env(safe-area-inset-bottom));max-height:38dvh;overflow-y:auto;display:flex;flex-direction:column;gap:10px}
+.ed-row{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
+.ed .chipb{background:#4a3740;color:#fff;border-radius:99px;min-height:34px;padding:4px 12px;font-size:13.5px}
+.ed .chipb[aria-pressed="true"]{background:var(--pink);color:#3e1a2f}
+.ed .small{min-height:34px}
+.ed-sl{display:grid;grid-template-columns:84px 1fr 44px;gap:8px;align-items:center;font-size:13px;color:#e8d6dd}
+.ed-sl input[type=range]{width:100%;accent-color:var(--pink)}
+.ed-sl output{text-align:right;font-variant-numeric:tabular-nums;color:#fff}
+.ed-hint{margin:0;font-size:12.5px;color:#c9b2bb}
+.ed-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(76px,1fr));gap:8px}
+.ed-pre{background:transparent;color:#fff;padding:0;display:flex;flex-direction:column;align-items:center;gap:4px;font-size:12px;min-height:0}
+.ed-pre canvas,.ed-pre-dot{width:64px;height:64px;border-radius:14px;border:2px solid transparent;display:block;background:linear-gradient(135deg,#f6b9a6,#e79bb3 50%,#8fb7d9)}
+.ed-pre[aria-pressed="true"] canvas,.ed-pre[aria-pressed="true"] .ed-pre-dot{border-color:var(--pink)}
+.ed .sw{width:30px;height:30px;min-height:0;padding:0;border-radius:50%;border:2px solid rgba(255,255,255,.4)}
+.ed .sw[aria-pressed="true"]{border:3px solid #fff;box-shadow:0 0 0 2px var(--pink)}
+.ed-ta,.ed-in{width:100%;background:#2a1f24;color:#fff;border:1px solid #5a4550;border-radius:12px;padding:10px;font:inherit}
+.ed-stk{display:grid;grid-template-columns:repeat(auto-fill,minmax(42px,1fr));gap:4px}
+.ed-stk button{background:transparent;font-size:26px;min-height:44px;padding:0}
+.ed-prog{height:10px;border-radius:99px;background:#2a1f24;overflow:hidden}.ed-prog i{display:block;height:100%;background:var(--pink);transition:width .2s}
 /* 글 모양: 뉴스레터형 / 블로그형 */
 .story{display:flex;flex-direction:column;gap:18px;margin-top:4px}
 .st{margin:0;display:grid;gap:12px;align-items:center}
@@ -332,6 +378,7 @@ i.ev{background:#d9789a}i.bd{background:#e0a24a}i.hp{background:#9a72b5}
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
 <script src="config.js"></script>
 <script src="banner.js"></script>
+<script src="editor.js"></script>
 <script src="app.js"></script>
 </body>
 </html>

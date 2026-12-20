@@ -34,7 +34,7 @@ function makeDemoClient() {
     P('notice', '설날 할머니 댁 모임 (예시)', 1, null, { body: '오전 11시까지 모여요. 음식은 각자 한 가지씩!', pin: '고정' }, '장미'),
     P('health', '', 2, 'm1', { hospital: '예시정형외과', geo: '35.158700,129.159900', dept: '정형외과', doctorName: '김OO 원장', symptom: '오른쪽 무릎 통증', content: 'X-ray상 연골이 닳았다고 함', diagnosis: '무릎 관절염 (예시)', treatment: '소염제 2주', next: dd(-3), memo: '' }, '장미'),
     pl,
-    Object.assign(P('diary', '제주도 가족여행 첫날 (예시)', 10, null, { where: '성산일출봉', layout: '뉴스레터', desc: '새벽 다섯 시에 일어나 성산일출봉에 올랐어요. 바람이 차가웠지만 다 같이 손잡고 올라가니 금방이었어요.\n\n점심에는 바닷가를 걸었어요. 민지랑 현지가 파도 쫓아다니느라 신발이 다 젖었어요.\n\n숙소 앞 꽃길에서 할머니가 제일 예쁘다고 하셨어요. 내년에도 꼭 다시 오기로 약속!', weather: { code: 3, tmax: 12, tmin: 7, rain: 0, place: '' } }, '장순조'), { media: [{ path: 'demo/1.svg', type: 'image' }, { path: 'demo/2.svg', type: 'image' }, { path: 'demo/3.svg', type: 'image' }] }),
+    Object.assign(P('diary', '제주도 가족여행 첫날 (예시)', 10, null, { where: '성산일출봉', layout: '뉴스레터', desc: '새벽 다섯 시에 일어나 성산일출봉에 올랐어요. 바람이 차가웠지만 다 같이 손잡고 올라가니 금방이었어요.\n\n---꽃\n\n점심에는 바닷가를 걸었어요. 민지랑 현지가 파도 쫓아다니느라 신발이 다 젖었어요.\n\n숙소 앞 꽃길에서 할머니가 제일 예쁘다고 하셨어요. 내년에도 꼭 다시 오기로 약속!', weather: { code: 3, tmax: 12, tmin: 7, rain: 0, place: '' } }, '장순조'), { media: [{ path: 'demo/1.svg', type: 'image' }, { path: 'demo/2.svg', type: 'image' }, { path: 'demo/3.svg', type: 'image' }] }),
     P('history', '고혈압 진단 (예시)', 900, 'm1', { when: '2018년', htype: '질병', hospital: '예시내과', note: '혈압약 복용 중 (예시)' }, '장미'),
     P('insurance', '국민건강보험 (예시)', 3, 'm1', { company: '국민건강보험공단', policyNo: '', phone: '1577-1000', claimUrl: '', memo: '' }, '장미')
   ] };
@@ -112,7 +112,7 @@ let me = null, myName = '';
 let members = [], posts = [], urls = {};
 let route = 'home', healthM = 'all', healthTab = 'visits', emM = '', placeT = 'all';
 let ratings = [];
-let editing = null, curKind = 'photo', keepMedia = [];
+let editing = null, curKind = 'photo', keepMedia = [], pendingFiles = [];
 
 const status = t => { $('#status').textContent = t || ''; };
 const memberName = id => { const m = members.find(x => x.id === id); return m ? m.name : '(삭제된 가족)'; };
@@ -445,12 +445,15 @@ function renderPlaces() {
 // 사진과 글 배치: 뉴스레터형(사진 옆에 글, 좌우 번갈아) / 블로그형(사진 아래 글)
 function storyHtml(p) {
   const media = (p.media || []).filter(m => m.type !== 'pdf');
-  const paras = String(p.desc || '').split(/\n\s*\n/).map(s => s.trim()).filter(Boolean);
-  if (!media.length) return paras.length ? `<div style="white-space:pre-wrap">${esc(p.desc)}</div>` : '';
-  const nl = (p.layout || '뉴스레터') === '뉴스레터', n = Math.max(media.length, paras.length);
+  const parts = String(p.desc || '').split(/\n\s*\n|\n(?=---)|(?<=^---\S*)\n/m).map(s => s.trim()).filter(Boolean);
+  if (!media.length) return parts.length ? `<div class="story">${parts.map(s => isDiv(s) ? DIV_HTML[s] : `<p class="st-text">${esc(s)}</p>`).join('')}</div>` : '';
+  const paras = parts;
+  const nl = (p.layout || '뉴스레터') === '뉴스레터';
   let h = '';
-  for (let i = 0; i < n; i++) {
-    const m = media[i], t = paras[i];
+  let mi = 0, ti = 0, row = 0;
+  while (mi < media.length || ti < paras.length) {
+    if (ti < paras.length && isDiv(paras[ti])) { h += DIV_HTML[paras[ti].trim()]; ti++; continue; }
+    const m = media[mi++], t = paras[ti++], i = row++;
     if (m && t) h += `<figure class="st ${nl ? 'nl' + (i % 2 ? ' rev' : '') : 'bl'}">${mediaHtml([m])}<p>${esc(t)}</p></figure>`;
     else if (m) h += `<figure class="st only">${mediaHtml([m])}</figure>`;
     else h += `<p class="st-text">${esc(t)}</p>`;
@@ -484,7 +487,8 @@ addEventListener('hashchange', go);
 // ---------- 글쓰기 폼 ----------
 function fieldHtml(f, val) {
   const id = 'f_' + f.k, req = f.req ? ' required' : '', r = f.req ? ' *' : '';
-  if (f.t === 'files') return `<label for="${id}">${f.l} <small>(사진 ${MAX_FILES}장, 동영상 ${MAX_VIDEO_MB}MB까지)</small><input id="${id}" type="file" multiple accept="${f.accept}"></label><div id="keep" class="thumbs"></div><div id="prog" class="prog"></div>`;
+  if (f.t === 'files') return `<label for="${id}">${f.l} <small>(사진 ${MAX_FILES}장, 동영상 ${MAX_VIDEO_MB}MB까지)</small><input id="${id}" type="file" multiple accept="${f.accept}"></label><div id="keep" class="thumbs"></div><div id="pend" class="thumbs pend"></div><p class="meta" id="pendHint" style="margin:0" hidden>사진·영상 아래 "편집"을 누르면 자르기, 필터, 글자, 스티커, 자막 등을 넣을 수 있어요.</p><div id="prog" class="prog"></div>`;
+  if (f.t === 'area' && f.k === 'desc' && curKind === 'diary') return `<label for="${id}">${f.l}${r}</label><div class="divbar"><span>구분선 넣기</span>${DIVIDERS.map(([k, l]) => `<button type="button" class="ghost small" data-divider="${k}">${l}</button>`).join('')}</div><textarea id="${id}" rows="7" placeholder="${esc(f.ph||'')}"${req}>${esc(val)}</textarea>`;
   if (f.t === 'area') return `<label for="${id}">${f.l}${r}<textarea id="${id}" placeholder="${esc(f.ph||'')}"${req}>${esc(val)}</textarea></label>`;
   if (f.t === 'select') return `<label for="${id}">${f.l}${r}<select id="${id}">${f.opts.map(o => `<option value="${esc(o)}"${o===val?' selected':''}>${esc(o||'선택 안 함')}</option>`).join('')}</select></label>`;
   if (f.t === 'member') return `<label for="${id}">${f.l}${r}<select id="${id}"${req}><option value="">가족 선택</option>${members.map(m => `<option value="${esc(m.id)}"${m.id===val?' selected':''}>${esc(m.name)}</option>`).join('')}</select></label>${members.length ? '' : '<p class="err">먼저 "가족" 메뉴에서 가족을 등록해 주세요.</p>'}`;
@@ -496,10 +500,24 @@ function fieldHtml(f, val) {
   const type = f.t === 'date' ? 'date' : f.t === 'url' ? 'url' : 'text';
   return `<label for="${id}">${f.l}${r}<input id="${id}" type="${type}" value="${esc(val)}" placeholder="${esc(f.ph||'')}"${req}></label>`;
 }
+
+// ---- 구분선 ----
+const DIVIDERS = [['---', '── 줄 ──'], ['---꽃', '✿ 꽃'], ['---하트', '♡ 하트'], ['---점', '· · ·'], ['---물결', '〰 물결'], ['---별', '✦ 별']];
+const DIV_HTML = { '---': '<hr class="dv line">', '---꽃': '<div class="dv deco">✿ ❀ ✿</div>', '---하트': '<div class="dv deco">♡ ♡ ♡</div>', '---점': '<div class="dv deco dots">· · · · ·</div>', '---물결': '<div class="dv wave"></div>', '---별': '<div class="dv deco">✦ ✧ ✦</div>' };
+const isDiv = s => Object.prototype.hasOwnProperty.call(DIV_HTML, s.trim());
+// ---- 고른 파일 미리보기 + 편집 ----
+function drawPend() {
+  const el = $('#pend'); if (!el) return;
+  el.innerHTML = pendingFiles.map((f, i) => { const u = f._u || (f._u = URL.createObjectURL(f)), img = f.type.startsWith('image/'), vid = f.type.startsWith('video/');
+    return `<div class="pf">${img ? `<img src="${u}" alt="">` : vid ? `<video src="${u}" muted playsinline preload="metadata"></video><span class="pfv">영상</span>` : `<div class="ph">PDF</div>`}
+      <div class="pfb">${img || vid ? `<button type="button" class="small" data-pedit="${i}">편집</button>` : ''}<button type="button" class="small ghost" data-pdel="${i}" aria-label="빼기">빼기</button></div></div>`; }).join('');
+  const h = $('#pendHint'); if (h) h.hidden = !pendingFiles.some(f => /^(image|video)\//.test(f.type));
+}
 let prefillDate = '', prefill = {};
 function drawFields(data) {
   const d = {...(data||{})};
   if (!data && curKind !== 'member') { d.date = prefillDate || today(); prefillDate = ''; Object.assign(d, prefill); prefill = {}; }
+  pendingFiles = [];
   $('#fields').innerHTML = F[curKind].map(f => fieldHtml(f, d[f.k] ?? '')).join('');
   drawKeep();
 }
@@ -522,6 +540,19 @@ const closeForm = () => $('#dlg').close();
 $('#dlgClose').addEventListener('click', closeForm); $('#dlgCancel').addEventListener('click', closeForm);
 $('#kindPick').addEventListener('click', e => { const b = e.target.closest('[data-kind]'); if (!b) return; curKind = b.dataset.kind; document.querySelectorAll('#kindPick button').forEach(x => x.setAttribute('aria-pressed', x === b)); drawFields(null); });
 $('#fields').addEventListener('click', e => { const b = e.target.closest('[data-unkeep]'); if (b) { keepMedia.splice(+b.dataset.unkeep, 1); drawKeep(); } });
+$('#fields').addEventListener('change', e => { if (e.target.id !== 'f_files') return; pendingFiles.push(...e.target.files); e.target.value = ''; drawPend(); });
+$('#fields').addEventListener('click', async e => {
+  const b = e.target.closest('button'); if (!b) return; const d = b.dataset;
+  if (d.pdel != null) { pendingFiles.splice(+d.pdel, 1); drawPend(); }
+  if (d.pedit != null) {
+    const i = +d.pedit, f = pendingFiles[i]; if (!window.FamilyEditor) return;
+    if (f.type.startsWith('image/')) { const nf = await FamilyEditor.photo(f); if (nf) pendingFiles[i] = nf; }
+    else { const r = await FamilyEditor.video(f); if (r.file) pendingFiles[i] = r.file; if (r.frames?.length) pendingFiles.splice(i + 1, 0, ...r.frames); }
+    drawPend();
+  }
+  if (d.divider) { const ta = $('#f_desc'); if (!ta) return; const p = ta.selectionStart ?? ta.value.length, ins = '\n\n' + d.divider + '\n\n';
+    ta.value = (ta.value.slice(0, p).replace(/\s+$/, '') + ins + ta.value.slice(p).replace(/^\s+/, '')).replace(/^\s+/, ''); ta.focus(); const q = ta.value.indexOf(d.divider, Math.max(0, p - 3)) + d.divider.length + 2; ta.setSelectionRange(q, q); }
+});
 
 async function uploadFile(f) {
   const ext = (f.name.split('.').pop() || 'bin').toLowerCase().replace(/[^a-z0-9]/g, '');
@@ -546,7 +577,7 @@ $('#form').addEventListener('submit', async e => {
       const { error } = await q; if (error) throw error;
     } else {
       const media = [...keepMedia];
-      const files = [...($('#f_files')?.files || [])];
+      const files = [...pendingFiles];
       const imgs = files.filter(f => !f.type.startsWith('video/'));
       if (imgs.length > MAX_FILES) throw { message: `사진은 한 번에 ${MAX_FILES}장까지 올릴 수 있어요. 지금 ${imgs.length}장을 골랐어요.` };
       for (const f of files) {
