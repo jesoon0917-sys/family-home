@@ -138,6 +138,26 @@ table.hist th{font-size:13px;color:var(--sub);background:var(--soft)}
 .memtitle{margin:22px 0 10px;display:flex;align-items:baseline;gap:8px}
 .memtitle span{font-size:14px;color:var(--sub)}
 footer{padding-block:12px 20px;color:var(--sub);font-size:13px}
+/* 가족 캘린더 */
+.calbox{background:var(--card);border-radius:24px;padding:16px 16px 14px;box-shadow:var(--shadow);margin-top:16px}
+.calt{font-family:"Gowun Batang",serif;font-size:16px;min-width:92px;text-align:center}
+.cgrid{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:4px;margin-top:12px}
+.cw{text-align:center;font-size:12px;color:var(--sub);padding-bottom:4px}
+.cd{min-height:58px;padding:5px 2px 4px;border-radius:14px;background:transparent;color:var(--ink);display:flex;flex-direction:column;align-items:center;gap:2px;font-size:14px;overflow:hidden}
+.cblank{display:block}
+.cd b{font-weight:600;width:26px;height:26px;display:grid;place-items:center;border-radius:50%}
+.cd small{font-size:10px;line-height:1.2;max-width:100%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;padding:1px 4px;border-radius:6px}
+.cd small.ev{background:#f6dbe3;color:var(--plum)}.cd small.bd{background:#fbead2;color:#8a5a1c}.cd small.hp{background:#ece0f1;color:#5b3a6e}
+.cd.sun b,.cw.sun{color:#c0506e}.cd.sat b,.cw.sat{color:#5a6fa8}
+.cd.today b{background:var(--plum);color:#fff}
+.cd.sel{background:var(--soft)}
+.cd .dots{display:none;gap:3px}
+.cd .dots i,.crow>i{width:6px;height:6px;border-radius:50%;display:block;flex:none}
+i.ev{background:#d9789a}i.bd{background:#e0a24a}i.hp{background:#9a72b5}
+@media(max-width:420px){.cd small{display:none}.cd .dots{display:flex}.cd{min-height:46px}}
+.cday{margin-top:10px;border-top:1px solid var(--line);padding-top:10px;display:flex;flex-direction:column;gap:8px}
+.crow{display:flex;gap:10px;align-items:center}
+.crow>i{width:9px;height:9px}
 /* 슬라이드 배너 */
 .banner{position:relative;height:clamp(220px,52vw,380px);border-radius:28px;overflow:hidden;margin:0 0 18px;box-shadow:0 14px 34px rgba(109,51,85,.16);background:#f6d6dd;isolation:isolate}
 .bn-slide{position:absolute;inset:0;margin:0;opacity:0;transition:opacity 1.6s ease}
@@ -190,6 +210,7 @@ footer{padding-block:12px 20px;color:var(--sub);font-size:13px}
    <p>혈액형, 알레르기, 먹는 약을 한 화면에. 의사 선생님께 그대로 보여 드리세요.</p>
    <div><button type="button" id="openEm">가족 카드 열기</button></div>
   </div>
+  <div id="cal" class="calbox" aria-label="가족 캘린더"></div>
   <div id="tiles" class="tiles"></div>
   <div class="head" style="margin-top:28px"><div><h2>최근 소식</h2></div></div>
   <div id="feed" class="feed"></div>

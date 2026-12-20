@@ -28,6 +28,8 @@ function makeDemoClient() {
       { id: pl.id + '_a', post_id: pl.id, rater_id: 'a', rater_name: '장민지', stars: 5 },
       { id: pl.id + '_b', post_id: pl.id, rater_id: 'b', rater_name: '장순조', stars: 4 }],
     posts: [
+    P('event', '가족 외식 (예시)', -4, null, { time: '오후 6시', where: '해운대', end: '', memo: '' }, '장미'),
+    P('event', '제주도 여행 (예시)', -20, null, { time: '', where: '제주', end: dd(-23), memo: '' }, '장순조'),
     P('notice', '설날 할머니 댁 모임 (예시)', 1, null, { body: '오전 11시까지 모여요. 음식은 각자 한 가지씩!', pin: '고정' }, '장미'),
     P('health', '', 2, 'm1', { hospital: '예시정형외과', dept: '정형외과', doctorName: '김OO 원장', symptom: '오른쪽 무릎 통증', content: 'X-ray상 연골이 닳았다고 함', diagnosis: '무릎 관절염 (예시)', treatment: '소염제 2주', next: dd(-3), memo: '' }, '장미'),
     pl,
@@ -73,9 +75,9 @@ function makeDemoClient() {
   };
 }
 
-const KIND = {photo:'사진·영상', health:'진료 기록', place:'맛집·볼거리', diary:'우리 기록', notice:'공지사항', history:'과거 병력', insurance:'보험'};
+const KIND = {photo:'사진·영상', health:'진료 기록', place:'맛집·볼거리', diary:'우리 기록', notice:'공지사항', history:'과거 병력', insurance:'보험', event:'가족 일정'};
 const FEED_KINDS = ['photo','health','place','diary','notice'];
-const FORM_KINDS = ['diary','place','health','history','insurance','notice']; // 사진·영상은 구글 드라이브 폴더로 올려요
+const FORM_KINDS = ['event','diary','place','health','history','insurance','notice']; // 사진·영상은 구글 드라이브 폴더로 올려요
 const DRIVE_ID = cfg.DRIVE_FOLDER_ID || '';
 const DRIVE_URL = DRIVE_ID ? 'https://drive.google.com/drive/folders/' + encodeURIComponent(DRIVE_ID) : '';
 const PLACE_TYPES = ['맛집','카페','볼거리','여행지','숙소','기타'];
@@ -91,6 +93,7 @@ const INSURERS = [
 const insurerUrl = n => (INSURERS.find(x => x[0] === n) || [])[1] || '';
 const naverMap = p => safeUrl(p.link) && /naver/i.test(p.link) ? p.link : 'https://map.naver.com/p/search/' + encodeURIComponent([p.title, p.area].filter(Boolean).join(' '));
 const F = {
+ event:[{k:'title',l:'일정',req:1,ph:'예: 할머니 생신 모임'},{k:'date',l:'날짜',t:'date',req:1},{k:'end',l:'끝나는 날 (여러 날이면)',t:'date'},{k:'time',l:'시간',ph:'예: 오후 6시'},{k:'member',l:'누구 일정 (선택)',t:'member'},{k:'where',l:'어디서',ph:'예: 할머니 댁'},{k:'memo',l:'메모',t:'area'}],
  photo:[{k:'title',l:'제목',req:1,ph:'예: 할머니 생신 잔치'},{k:'date',l:'날짜',t:'date'},{k:'desc',l:'설명',t:'area'},{k:'files',l:'사진·동영상 (여러 개 가능)',t:'files',accept:'image/*,video/*'}],
  health:[{k:'member',l:'누가',t:'member',req:1},{k:'date',l:'진료 날짜',t:'date',req:1},{k:'hospital',l:'병원 이름',req:1,ph:'예: 서울대병원'},{k:'dept',l:'진료과',ph:'예: 정형외과'},{k:'doctorName',l:'진료 의사',ph:'예: 김OO 교수'},{k:'symptom',l:'어디가 아팠나요',t:'area',ph:'증상, 언제부터'},{k:'content',l:'진료 내용',t:'area',ph:'의사 설명, 검사 결과'},{k:'diagnosis',l:'진단',ph:'의사가 말한 병명'},{k:'treatment',l:'처방·치료',t:'area',ph:'받은 약, 주사, 검사'},{k:'next',l:'다음 진료일',t:'date'},{k:'memo',l:'메모',t:'area'},{k:'files',l:'처방전·진단서·검사지 사진',t:'files',accept:'image/*,application/pdf'}],
  place:[{k:'ptype',l:'종류',t:'select',opts:PLACE_TYPES},{k:'title',l:'이름',req:1,ph:'가게나 장소 이름'},{k:'area',l:'위치',ph:'예: 부산 해운대구'},{k:'date',l:'다녀온 날',t:'date'},{k:'desc',l:'한 줄 평',t:'area',ph:'추천 메뉴, 꿀팁'},{k:'link',l:'네이버지도 링크 (비워 두면 이름·위치로 자동 검색)',t:'url',ph:'https://naver.me/...'},{k:'files',l:'사진',t:'files',accept:'image/*,video/*'}],
@@ -153,8 +156,44 @@ function renderNotices() {
   $('#notices').innerHTML = `<div class="notice"><div class="row" style="justify-content:space-between"><h2 style="font-size:19px">공지사항</h2><button type="button" class="ghost small" data-add="notice">+ 공지 쓰기</button></div>`
     + (list.length ? list.map(p => `<div class="nrow"><span class="tag h" style="flex:none">${p.pin === '고정' ? '고정' : '공지'}</span><div style="flex:1"><b>${esc(p.title)}</b>${p.body ? `<p>${esc(p.body)}</p>` : ''}<span class="meta">${esc(fmtDate(p.date))}${by(p)}</span></div>${actions(p).replace('margin-top:auto;padding-top:8px','')}</div>`).join('') : '<p class="meta" style="margin:0">아직 공지가 없어요. 가족 모임, 경조사, 병원 일정 같은 걸 올려 주세요.</p>') + '</div>';
 }
+
+// ---- 가족 캘린더 (첫 화면) ----
+let calY = new Date().getFullYear(), calM = new Date().getMonth(), calSel = today();
+const ymd = (y, m, d) => y + '-' + String(m + 1).padStart(2, '0') + '-' + String(d).padStart(2, '0');
+function calItems(day) {
+  const out = [], md = day.slice(5);
+  for (const p of posts) {
+    if (p.kind === 'event' && p.date && day >= p.date && day <= (p.end && p.end >= p.date ? p.end : p.date))
+      out.push({ c: 'ev', t: p.title, s: [p.time, p.where, p.member ? memberName(p.member) : ''].filter(Boolean).join(' · '), id: p.id });
+    if (p.kind === 'health' && p.next === day) out.push({ c: 'hp', t: '🏥 ' + memberName(p.member) + ' 진료', s: p.hospital || '' });
+  }
+  for (const m of members) if (m.birth && m.birth.slice(5) === md) {
+    const age = +day.slice(0, 4) - +m.birth.slice(0, 4);
+    out.push({ c: 'bd', t: '🎂 ' + m.name + ' 생일', s: isPet(m) ? '' : age + '번째 생일' });
+  }
+  return out;
+}
+function renderCalendar() {
+  const box = $('#cal'); if (!box) return;
+  const first = new Date(calY, calM, 1).getDay(), days = new Date(calY, calM + 1, 0).getDate(), t = today();
+  let cells = '';
+  for (let i = 0; i < first; i++) cells += '<span class="cblank"></span>';
+  for (let d = 1; d <= days; d++) {
+    const key = ymd(calY, calM, d), items = calItems(key), dow = (first + d - 1) % 7;
+    cells += `<button type="button" class="cd${key === t ? ' today' : ''}${key === calSel ? ' sel' : ''}${dow === 0 ? ' sun' : dow === 6 ? ' sat' : ''}" data-day="${key}" aria-label="${calM + 1}월 ${d}일${items.length ? ', 일정 ' + items.length + '개' : ''}"><b>${d}</b>`
+      + `<span class="dots">${items.slice(0, 3).map(x => `<i class="${x.c}"></i>`).join('')}</span>`
+      + (items[0] ? `<small class="${items[0].c}">${esc(items[0].t.replace(/^(🎂|🏥) /u, ''))}</small>` : '') + '</button>';
+  }
+  const sel = calItems(calSel), [, sm, sd] = calSel.split('-');
+  box.innerHTML = `<div class="row" style="justify-content:space-between;align-items:center"><h2 style="font-size:19px">가족 캘린더</h2>
+    <div class="row" style="gap:6px"><button type="button" class="ghost small" data-cal="-1" aria-label="이전 달">‹</button><b class="calt">${calY}년 ${calM + 1}월</b><button type="button" class="ghost small" data-cal="1" aria-label="다음 달">›</button></div></div>
+    <div class="cgrid">${['일','월','화','수','목','금','토'].map((w, i) => `<span class="cw${i === 0 ? ' sun' : i === 6 ? ' sat' : ''}">${w}</span>`).join('')}${cells}</div>
+    <div class="cday"><div class="row" style="justify-content:space-between"><b>${+sm}월 ${+sd}일</b><button type="button" class="ghost small" data-addevent="${calSel}">+ 일정 추가</button></div>
+    ${sel.length ? sel.map(x => `<div class="crow"><i class="${x.c}"></i><div style="flex:1"><b>${esc(x.t)}</b>${x.s ? `<span class="meta"> ${esc(x.s)}</span>` : ''}</div>${x.id ? `<button type="button" class="ghost small" data-edit="${esc(x.id)}">수정</button>` : ''}</div>`).join('') : '<p class="meta" style="margin:0">일정이 없어요.</p>'}</div>`;
+}
 function renderHome() {
   renderNotices();
+  renderCalendar();
   $('#sosMembers').innerHTML = members.map((m, i) => `<button type="button" data-em="${esc(m.id)}" aria-label="${esc(m.name)} 응급 카드"><span class="av${isPet(m) && (m.name||'').length > 2 ? ' sm' : ''}" style="background:${AV[i % AV.length]}">${esc(avName(m))}<i class="em" aria-hidden="true">${emojiOf(m)}</i></span>${esc(shortRel(m))}</button>`).join('')
     + `<button type="button" data-addmember="1" aria-label="가족 추가"><span class="av" style="background:var(--card);color:var(--sub)">+</span>추가</button>`;
   const cnt = k => posts.filter(p => p.kind === k).length;
@@ -318,9 +357,10 @@ function fieldHtml(f, val) {
   const type = f.t === 'date' ? 'date' : f.t === 'url' ? 'url' : 'text';
   return `<label for="${id}">${f.l}${r}<input id="${id}" type="${type}" value="${esc(val)}" placeholder="${esc(f.ph||'')}"${req}></label>`;
 }
+let prefillDate = '';
 function drawFields(data) {
   const d = {...(data||{})};
-  if (!data && curKind !== 'member') d.date = today();
+  if (!data && curKind !== 'member') { d.date = prefillDate || today(); prefillDate = ''; }
   $('#fields').innerHTML = F[curKind].map(f => fieldHtml(f, d[f.k] ?? '')).join('');
   drawKeep();
 }
@@ -403,6 +443,9 @@ document.addEventListener('click', async e => {
   if (t.id === 'addBtn') { if (route === 'album' && DRIVE_URL) { window.open(DRIVE_URL, '_blank', 'noopener'); return; } return openForm(route === 'health' ? (HTABS.find(x => x[0] === healthTab) || HTABS[0])[2] : route === 'places' ? 'place' : 'diary'); }
   if (t.id === 'openEm') { location.hash = 'emergency'; return; }
   if (t.id === 'addMember' || d.addmember) return openForm('member');
+  if (d.cal) { calM += +d.cal; if (calM < 0) { calM = 11; calY--; } if (calM > 11) { calM = 0; calY++; } return renderCalendar(); }
+  if (d.day) { calSel = d.day; return renderCalendar(); }
+  if (d.addevent) { prefillDate = d.addevent; return openForm('event'); }
   if (d.add) return openForm(d.add === 'photo' ? 'diary' : d.add);
   if (d.edit) { const p = posts.find(x => x.id === d.edit); return openForm(p.kind, p); }
   if (d.editmember) return openForm('member', members.find(m => m.id === d.editmember));

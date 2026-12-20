@@ -24,7 +24,7 @@ alter table public.members add column if not exists sort_order int;  -- 첫 화�
 -- 3) 모든 글 (사진·영상, 병원 기록, 맛집·볼거리, 우리 기록)
 create table if not exists public.posts (
   id uuid primary key default gen_random_uuid(),
-  kind text not null check (kind in ('photo','health','place','diary','notice','history','insurance')),
+  kind text not null check (kind in ('photo','health','place','diary','notice','history','insurance','event')),
   title text, date date,
   member_id uuid references public.members(id) on delete set null,
   data jsonb not null default '{}'::jsonb,   -- 종류별 나머지 항목
@@ -35,7 +35,7 @@ create table if not exists public.posts (
   edited_at timestamptz
 );
 alter table public.posts drop constraint if exists posts_kind_check;
-alter table public.posts add constraint posts_kind_check check (kind in ('photo','health','place','diary','notice','history','insurance'));
+alter table public.posts add constraint posts_kind_check check (kind in ('photo','health','place','diary','notice','history','insurance','event'));
 create index if not exists posts_kind_date on public.posts (kind, date desc);
 create index if not exists posts_member on public.posts (member_id);
 
