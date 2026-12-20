@@ -20,8 +20,8 @@ function makeDemoClient() {
   const uid = () => Math.random().toString(36).slice(2, 10);
   const now = Date.now(), iso = d => new Date(now - d * 864e5).toISOString();
   const dd = d => { const x = new Date(now - d * 864e5); return x.getFullYear() + '-' + String(x.getMonth()+1).padStart(2,'0') + '-' + String(x.getDate()).padStart(2,'0'); };
-  const FAM = [['박옥경','할머니'],['장순조','아빠'],['장미','고모'],['정진성','고모부'],['장순제','삼촌'],['장민지','큰조카'],['장현지','작은조카'],['태양이','할머니 강아지'],['똘이','아빠 강아지'],['다운이','고모 강아지']]; // 미리보기용 가족 (기록 내용은 모두 예시)
-  const M = FAM.map(([n, r], i) => ({ id: 'm' + i, name: n, relation: r, sort_order: (i + 1) * 10, birth: null, blood: '', allergy: '', conditions: '', meds: '', doctor: '', contact: '', notice: '', created_at: iso(30 - i) }));
+  const FAM = [['박옥경','할머니','A'],['장순조','아빠','O'],['장미','고모','A'],['정진성','고모부'],['장순제','삼촌','O'],['장민지','큰조카'],['장현지','작은조카'],['태양이','할머니 강아지'],['똘이','아빠 강아지'],['다운이','고모 강아지']]; // 미리보기용 가족 (기록 내용은 모두 예시)
+  const M = FAM.map(([n, r, bl = ''], i) => ({ id: 'm' + i, name: n, relation: r, sort_order: (i + 1) * 10, birth: null, blood: bl, allergy: '', conditions: '', meds: '', doctor: '', contact: '', notice: '', created_at: iso(30 - i) }));
   const P = (kind, title, d, member_id, data, author) => ({ id: uid(), kind, title, date: dd(d), member_id, data, media: [], author_name: author, created_at: iso(d) });
   const pl = P('place', '해운대 돼지국밥', 5, null, { ptype: '맛집', area: '부산 해운대구', desc: '수육 백반 추천 (예시)', link: '' }, '장민지');
   const db = { members: M, profiles: [{ id: 'demo', name: '장미' }], ratings: [
@@ -98,7 +98,7 @@ const F = {
  notice:[{k:'title',l:'제목',req:1,ph:'예: 1월 1일 할머니 댁 모임'},{k:'body',l:'내용',t:'area'},{k:'pin',l:'첫 화면 맨 위에 고정',t:'select',opts:['고정','고정 안 함']}],
  history:[{k:'member',l:'누구',t:'member',req:1},{k:'when',l:'언제',ph:'예: 2019년 3월'},{k:'htype',l:'종류',t:'select',opts:['질병','수술','입원','검사','예방접종','기타']},{k:'title',l:'병명·내용',req:1,ph:'예: 맹장 수술'},{k:'hospital',l:'병원'},{k:'note',l:'메모',t:'area'}],
  insurance:[{k:'member',l:'누구 보험',t:'member',req:1},{k:'company',l:'보험사',t:'select',opts:INSURERS.map(x => x[0])},{k:'title',l:'상품명',req:1,ph:'예: 무배당 실손의료비보험'},{k:'policyNo',l:'증권번호 (선택)'},{k:'phone',l:'보험사 전화'},{k:'claimUrl',l:'보험 청구 페이지 주소 (선택, 없으면 보험사 홈페이지)',t:'url'},{k:'memo',l:'보장 내용 메모',t:'area'},{k:'files',l:'약관·증권 (PDF, 사진)',t:'files',accept:'application/pdf,image/*'}],
- member:[{k:'name',l:'이름',req:1},{k:'relation',l:'호칭',ph:'예: 엄마·할머니'},{k:'birth',l:'생년월일',t:'date'},{k:'blood',l:'혈액형',t:'select',opts:['','A+','A-','B+','B-','O+','O-','AB+','AB-','모름']},{k:'allergy',l:'알레르기 (약, 음식)',t:'area',ph:'없으면 "없음"'},{k:'conditions',l:'지병·과거 수술',t:'area',ph:'예: 고혈압, 당뇨, 2019년 맹장 수술'},{k:'meds',l:'지금 먹는 약',t:'area'},{k:'doctor',l:'다니는 병원·주치의',t:'area'},{k:'contact',l:'보호자 연락처',t:'area',ph:'이름과 전화번호'},{k:'notice',l:'의사에게 꼭 알릴 것',t:'area'}]
+ member:[{k:'name',l:'이름',req:1},{k:'relation',l:'호칭',ph:'예: 엄마·할머니'},{k:'birth',l:'생년월일 (숫자 8자리)',t:'birth',ph:'예: 19500320'},{k:'blood',l:'혈액형',t:'select',opts:['','A','B','O','AB','A+','A-','B+','B-','O+','O-','AB+','AB-','모름']},{k:'allergy',l:'알레르기 (약, 음식)',t:'area',ph:'없으면 "없음"'},{k:'conditions',l:'지병·과거 수술',t:'area',ph:'예: 고혈압, 당뇨, 2019년 맹장 수술'},{k:'meds',l:'지금 먹는 약',t:'area'},{k:'doctor',l:'다니는 병원·주치의',t:'area'},{k:'contact',l:'보호자 연락처',t:'area',ph:'이름과 전화번호'},{k:'notice',l:'의사에게 꼭 알릴 것',t:'area'}]
 };
 
 let me = null, myName = '';
@@ -132,6 +132,10 @@ const firstImage = p => (p.media||[]).find(x => x.type === 'image');
 
 function allMedia() { const out = []; for (const p of sortByDate(posts)) for (const m of p.media||[]) if (!['health','history','insurance'].includes(p.kind) && m.type !== 'pdf') out.push({m,p}); return out; }
 
+const toBirth = v => { if (!v) return ''; const d = v.replace(/\D/g, ''); if (d.length !== 8) return null;
+  const y = +d.slice(0,4), mo = +d.slice(4,6), da = +d.slice(6,8), t = new Date(y, mo - 1, da);
+  if (y < 1900 || t.getFullYear() !== y || t.getMonth() !== mo - 1 || t.getDate() !== da || t > new Date()) return null;
+  return d.slice(0,4) + '-' + d.slice(4,6) + '-' + d.slice(6,8); };
 const isPet = m => /멍멍이|강아지|반려/.test(m.relation || '');
 const avName = m => isPet(m) ? (m.name || '?').slice(0, 3) : (m.name || '?').slice(-2);
 const EMOJI = [['할머니','👵'],['할아버지','👴'],['고모부','👨'],['이모부','👨'],['아빠','👨'],['엄마','👩'],['고모','👩'],['이모','👩'],['삼촌','🧑'],['조카','🧒']];
@@ -310,6 +314,7 @@ function fieldHtml(f, val) {
   if (f.t === 'area') return `<label for="${id}">${f.l}${r}<textarea id="${id}" placeholder="${esc(f.ph||'')}"${req}>${esc(val)}</textarea></label>`;
   if (f.t === 'select') return `<label for="${id}">${f.l}${r}<select id="${id}">${f.opts.map(o => `<option value="${esc(o)}"${o===val?' selected':''}>${esc(o||'선택 안 함')}</option>`).join('')}</select></label>`;
   if (f.t === 'member') return `<label for="${id}">${f.l}${r}<select id="${id}"${req}><option value="">가족 선택</option>${members.map(m => `<option value="${esc(m.id)}"${m.id===val?' selected':''}>${esc(m.name)}</option>`).join('')}</select></label>${members.length ? '' : '<p class="err">먼저 "가족" 메뉴에서 가족을 등록해 주세요.</p>'}`;
+  if (f.t === 'birth') return `<label for="${id}">${f.l}${r}<input id="${id}" type="text" inputmode="numeric" autocomplete="bday" maxlength="10" placeholder="${esc(f.ph||'')}" value="${esc(String(val||'').replace(/-/g,''))}"${req}></label>`;
   const type = f.t === 'date' ? 'date' : f.t === 'url' ? 'url' : 'text';
   return `<label for="${id}">${f.l}${r}<input id="${id}" type="${type}" value="${esc(val)}" placeholder="${esc(f.ph||'')}"${req}></label>`;
 }
@@ -351,7 +356,7 @@ async function uploadFile(f) {
 $('#form').addEventListener('submit', async e => {
   e.preventDefault();
   const out = {}; let miss = '';
-  for (const f of F[curKind]) { if (f.t === 'files') continue; const v = ($('#f_' + f.k)?.value || '').trim(); if (f.req && !v && !miss) miss = f.l; out[f.k] = v; }
+  for (const f of F[curKind]) { if (f.t === 'files') continue; const v = ($('#f_' + f.k)?.value || '').trim(); if (f.req && !v && !miss) miss = f.l; out[f.k] = f.t === 'birth' ? toBirth(v) : v; if (out[f.k] === null) { $('#formErr').textContent = '생년월일은 19500320처럼 숫자 8자리로 적어 주세요.'; return; } }
   if (miss) { $('#formErr').textContent = miss + '을(를) 입력해 주세요.'; return; }
   if (out.link && !safeUrl(out.link)) { $('#formErr').textContent = '링크는 https:// 로 시작해야 해요.'; return; }
   const btn = $('#saveBtn'); btn.disabled = true; btn.textContent = '저장 중…'; $('#formErr').textContent = '';
