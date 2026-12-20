@@ -138,6 +138,80 @@ table.hist th{font-size:13px;color:var(--sub);background:var(--soft)}
 .memtitle{margin:22px 0 10px;display:flex;align-items:baseline;gap:8px}
 .memtitle span{font-size:14px;color:var(--sub)}
 footer{padding-block:12px 20px;color:var(--sub);font-size:13px}
+/* 게시판 */
+.plist{display:flex;flex-direction:column;gap:12px}
+.pcard{display:flex;gap:14px;background:var(--card);border-radius:22px;padding:12px;box-shadow:var(--shadow);cursor:pointer;align-items:stretch}
+.pcard img{width:108px;height:108px;object-fit:cover;border-radius:16px;flex:none}
+.pcard .pc-b{display:flex;flex-direction:column;gap:4px;min-width:0;flex:1}
+.pcard h3{margin:2px 0 0;font-size:17px}
+.pcard .pc-ex{margin:0;overflow:hidden;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}
+.pcard .meta{margin:0;font-size:12.5px}
+.pcard.pinned{border:2px solid var(--pink)}
+.tabs [role=tab][aria-selected="true"]{background:var(--plum);color:#fff}
+.kinds .kw{background:var(--plum);color:#fff}
+/* 글 보기 */
+.pview{border:0;padding:0;width:100vw;max-width:760px;height:100dvh;max-height:none;margin:0 auto;background:var(--bg);color:var(--ink)}
+.pview::backdrop{background:rgba(62,26,47,.4)}
+.pv-top{position:sticky;top:0;z-index:2;display:flex;justify-content:space-between;padding:10px 14px;background:rgba(251,241,239,.92);backdrop-filter:blur(8px)}
+.pv-body{padding:8px 18px 60px}
+.pv-title{font-family:"Gowun Batang",serif;font-size:clamp(24px,5vw,32px);margin:10px 0 4px}
+.pv-like{display:flex;align-items:center;gap:10px;margin:24px 0 8px;flex-wrap:wrap}
+.pv-like button{background:var(--soft);color:var(--plum);border-radius:99px}
+.pv-like button.on{background:var(--plum);color:#fff}
+.pv-cm{border-top:1px solid var(--line);padding-top:12px}
+.pv-cm h3{font-size:16px}
+.cm{padding:10px 0;border-bottom:1px solid var(--line)}.cm p{margin:4px 0;white-space:pre-wrap}
+.linkb{background:none;color:var(--sub);padding:0;min-height:0;font-size:12px;text-decoration:underline}
+.cm-form{display:flex;gap:8px;margin-top:12px;align-items:flex-end}.cm-form textarea{flex:1}
+/* 글 내용 공통 (편집기·보기) */
+.w-doc{font-size:16px;line-height:1.8;word-break:keep-all;overflow-wrap:anywhere}
+.w-doc img,.w-doc video{max-width:100%;border-radius:14px;display:block}
+.w-doc h2{font-family:"Gowun Batang",serif;font-size:24px;margin:18px 0 6px}.w-doc h3{font-size:19px;margin:14px 0 4px}
+.w-fig{margin:14px 0;text-align:center}.w-fig img,.w-fig video{margin:0 auto}.w-fig figcaption{font-size:13.5px;color:var(--sub);margin-top:6px}
+.w-collage{display:grid;gap:6px;margin:14px 0}.w-collage img,.w-collage video{width:100%;height:100%;object-fit:cover;aspect-ratio:1;border-radius:10px}
+.w-c2{grid-template-columns:1fr 1fr}.w-c3{grid-template-columns:2fr 1fr;grid-template-rows:1fr 1fr}.w-c3>:first-child{grid-row:1/3;aspect-ratio:auto}.w-c4{grid-template-columns:1fr 1fr}
+.w-slide{display:flex;gap:8px;overflow-x:auto;scroll-snap-type:x mandatory;margin:14px 0;padding-bottom:6px}.w-slide img,.w-slide video{flex:none;width:86%;scroll-snap-align:center;aspect-ratio:4/3;object-fit:cover}
+.w-q1,.w-q2,.w-q3,.w-q4{margin:16px 0;padding:14px 18px}
+.w-q1{text-align:center;font-family:"Gowun Batang",serif;font-size:18px;color:var(--plum)}.w-q1::before{content:'❝';display:block;font-size:30px;color:var(--pink)}.w-q1::after{content:'❞';display:block;font-size:30px;color:var(--pink)}
+.w-q2{border-left:4px solid var(--plum);background:transparent;color:#5b3a4a}
+.w-q3{border:1.5px solid var(--pink);border-radius:14px;background:#fff}
+.w-q4{background:var(--soft);border-radius:20px 20px 20px 4px}
+hr.w-hr1{border:0;height:1px;background:var(--pink);margin:22px 0}hr.w-hr2{border:0;border-top:2px dashed var(--pink);margin:22px 0}
+.w-hrd{text-align:center;color:var(--pink);letter-spacing:.5em;margin:18px 0}
+.w-place{display:flex;flex-direction:column;gap:2px;background:#f2faf5;border-radius:16px;padding:12px 14px;margin:12px 0;font-size:14px}.w-place span{color:var(--sub)}.w-place a{color:#03a14b;font-weight:600}
+.w-tbl{border-collapse:collapse;width:100%;margin:12px 0;font-size:14.5px}.w-tbl td,.w-tbl th{border:1px solid var(--line);padding:8px;min-width:40px}.w-tbl th{background:var(--soft)}
+.w-check{list-style:none;padding-left:0}.w-check li{position:relative;padding-left:30px;margin:4px 0}.w-check li::before{content:'';position:absolute;left:2px;top:.35em;width:18px;height:18px;border:2px solid var(--plum);border-radius:5px}
+.w-check li.w-done{color:var(--sub);text-decoration:line-through}.w-check li.w-done::before{background:var(--plum);box-shadow:inset 0 0 0 3px #fff}
+.w-stk{font-size:1.8em;vertical-align:middle}
+.w-poll{background:var(--card);border:1.5px solid var(--pink);border-radius:18px;padding:12px 14px;margin:14px 0;display:flex;flex-direction:column;gap:8px}
+.w-poll .pv{position:relative;overflow:hidden;display:flex;justify-content:space-between;background:var(--soft);color:var(--ink);border-radius:12px;min-height:42px;text-align:left}
+.w-poll .pv .bar{position:absolute;left:0;top:0;bottom:0;background:rgba(231,169,184,.55);transition:width .4s}
+.w-poll .pv span:not(.bar),.w-poll .pv small{position:relative}.w-poll .pv.mine{outline:2px solid var(--plum)}
+/* 편집기 */
+.wr{border:0;padding:0;width:100vw;max-width:820px;height:100dvh;max-height:none;margin:0 auto;background:#fff;color:var(--ink);display:none}
+.wr[open]{display:flex;flex-direction:column}.wr::backdrop{background:rgba(62,26,47,.45)}
+.wr-top{display:flex;justify-content:space-between;align-items:center;padding:10px 14px;border-bottom:1px solid var(--line)}
+.wr-saved{font-size:12px;color:var(--sub)}
+.wr-bar{display:flex;gap:2px;overflow-x:auto;padding:6px 8px;border-bottom:1px solid var(--line);scrollbar-width:none;align-items:center;background:#fff}
+.wr-bar button{flex:none;background:transparent;color:var(--ink);min-height:44px;min-width:44px;padding:4px 8px;border-radius:10px;display:flex;flex-direction:column;align-items:center;font-size:18px;line-height:1.1}
+.wr-bar button span{font-size:11px;color:var(--sub);margin-top:2px}
+.wr-bar button:hover{background:var(--soft)}
+.wr-fmt button{font-size:16px}.wr-fmt select{min-width:84px;flex:0 0 auto;width:auto !important;min-height:36px;border-radius:10px;padding:0 8px;font-size:14px}
+.wr-pop{position:relative;margin:8px 12px 0;background:var(--soft);border-radius:16px;padding:12px 40px 12px 14px;display:flex;flex-direction:column;gap:8px;font-size:14px}
+.wr-pop p{margin:0}.wr-x{position:absolute;top:6px;right:6px;min-height:30px}
+.wr-pop[hidden]{display:none}
+.wr-pin{display:inline-flex !important;align-items:center;gap:6px;width:auto !important;margin:0 !important;font-size:14px;white-space:nowrap}
+.wr-pin input{width:18px !important;height:18px;min-height:0 !important;margin:0;padding:0;accent-color:var(--plum,#6d3355)}
+.wr-in{width:100%;border:1px solid var(--line);border-radius:10px;padding:8px 10px;font:inherit;background:#fff}
+.wr-pl{display:flex;flex-direction:column;align-items:flex-start;background:#fff;color:var(--ink);border-radius:12px;padding:8px 10px;text-align:left;min-height:0;width:100%;margin-top:4px}.wr-pl small{color:var(--sub)}
+.wr-stk{display:grid;grid-template-columns:repeat(auto-fill,minmax(40px,1fr));gap:2px}.wr-stk button{background:transparent;font-size:24px;min-height:42px;padding:0}
+.wr-sw{width:30px;height:30px;min-height:0;padding:0;border-radius:50%;border:2px solid #fff;box-shadow:0 0 0 1px var(--line)}
+.wr-body{flex:1;overflow-y:auto;padding:14px 18px 80px}
+.wr-meta{display:flex;gap:10px;align-items:center;flex-wrap:wrap}.wr-meta select{min-height:36px;border-radius:10px}
+.wr-pin{display:flex;flex-direction:row;align-items:center;gap:6px;font-size:14px}
+.wr-title{width:100%;border:0;border-bottom:1px solid var(--line);font-family:"Gowun Batang",serif;font-size:26px;padding:12px 0;margin:8px 0 12px;background:transparent;outline:none}
+.wr-ed{min-height:50vh;outline:none}
+.wr-ed:empty::before{content:attr(data-ph);color:#b9a2ab}
 /* 구분선 */
 .divbar{display:flex;flex-wrap:wrap;gap:6px;align-items:center;font-size:13px;color:var(--sub);margin:-6px 0 -4px}
 .divbar button{min-height:30px;padding:2px 10px;font-size:12.5px}
@@ -312,11 +386,12 @@ i.ev{background:#d9789a}i.bd{background:#e0a24a}i.hp{background:#9a72b5}
  </section>
 
  <section id="v-album" hidden>
-  <div class="head"><div><h2>사진·영상</h2><p>가족 사진과 영상은 구글 드라이브 공유 폴더에 모여요. 링크만 있으면 누구나 보고 올릴 수 있어요. 500MB 큰 동영상도 여기에 올리면 돼요.</p></div><div class="row"><a class="btn" id="driveOpen" href="#" target="_blank" rel="noopener">드라이브에서 열기·올리기</a></div></div>
-  <iframe id="driveFrame" title="가족 사진·영상 폴더" loading="lazy" style="width:100%;height:min(75vh,760px);border:1px solid var(--line);border-radius:16px;background:var(--card)"></iframe>
-  <p class="meta">올리려면 "드라이브에서 열기·올리기"를 눌러 폴더에 사진을 넣으세요. 올리기는 폴더에 초대된 가족만 할 수 있어요.</p>
-  <h3 style="margin-top:28px">기록에 붙인 사진</h3>
-  <div id="album" class="album" style="margin-top:12px"></div>
+  <div class="head"><div><h2>사진·글</h2><p>사진과 이야기를 블로그처럼 올리고, 댓글과 좋아요로 나눠요.</p></div><button type="button" id="writeBtn">✏️ 글쓰기</button></div>
+  <div id="albumTabs" class="row tabs" role="tablist" style="margin-bottom:12px"><button type="button" role="tab" data-atab="posts">게시판</button><button type="button" role="tab" data-atab="gallery">사진 모아보기</button><button type="button" role="tab" data-atab="drive">구글 드라이브</button></div>
+  <div id="postsWrap"><div id="boardFilter" class="row chips" style="margin-bottom:14px"></div><div id="postList" class="plist"></div></div>
+  <div id="galleryWrap" hidden><div id="album" class="album"></div></div>
+  <div id="driveWrap" hidden><p class="meta">예전처럼 큰 동영상(500MB까지)은 구글 드라이브 폴더에 올려도 돼요. <a id="driveOpen" href="#" target="_blank" rel="noopener">드라이브 폴더 열기</a></p>
+  <iframe id="driveFrame" title="가족 사진·영상 폴더" loading="lazy" style="width:100%;height:min(70vh,700px);border:1px solid var(--line);border-radius:16px;background:var(--card)"></iframe></div>
  </section>
 
  <section id="v-health" hidden>
@@ -393,6 +468,7 @@ i.ev{background:#d9789a}i.bd{background:#e0a24a}i.hp{background:#9a72b5}
 <script src="config.js"></script>
 <script src="banner.js"></script>
 <script src="editor.js"></script>
+<script src="writer.js"></script>
 <script src="app.js"></script>
 </body>
 </html>

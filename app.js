@@ -24,7 +24,7 @@ function makeDemoClient() {
   const M = FAM.map(([n, r, bl = '', bd = null], i) => ({ id: 'm' + i, name: n, relation: r, sort_order: (i + 1) * 10, birth: bd, blood: bl, allergy: '', conditions: '', meds: '', doctor: '', contact: '', notice: '', created_at: iso(30 - i) }));
   const P = (kind, title, d, member_id, data, author) => ({ id: uid(), kind, title, date: dd(d), member_id, data, media: [], author_name: author, created_at: iso(d) });
   const pl = P('place', '해운대 돼지국밥', 5, null, { ptype: '맛집', area: '부산 해운대구', desc: '수육 백반 추천 (예시)', link: '', geo: '35.163100,129.163600', ninfo: { name: '해운대 돼지국밥 (예시)', category: '한식>국밥', road: '부산 해운대구 예시로 12', address: '', phone: '051-000-0000', homepage: '' }, weather: { code: 1, tmax: 11, tmin: 3, rain: 0, place: '' } }, '장민지');
-  const db = { members: M, profiles: [{ id: 'demo', name: '장미' }], ratings: [
+  const db = { members: M, comments: [], reactions: [], profiles: [{ id: 'demo', name: '장미' }], ratings: [
       { id: pl.id + '_a', post_id: pl.id, rater_id: 'a', rater_name: '장민지', stars: 5 },
       { id: pl.id + '_b', post_id: pl.id, rater_id: 'b', rater_name: '장순조', stars: 4 }],
     posts: [
@@ -35,6 +35,7 @@ function makeDemoClient() {
     P('health', '', 2, 'm1', { hospital: '예시정형외과', geo: '35.158700,129.159900', dept: '정형외과', doctorName: '김OO 원장', symptom: '오른쪽 무릎 통증', content: 'X-ray상 연골이 닳았다고 함', diagnosis: '무릎 관절염 (예시)', treatment: '소염제 2주', next: dd(-3), memo: '' }, '장미'),
     pl,
     Object.assign(P('diary', '제주도 가족여행 첫날 (예시)', 10, null, { where: '성산일출봉', layout: '뉴스레터', desc: '새벽 다섯 시에 일어나 성산일출봉에 올랐어요. 바람이 차가웠지만 다 같이 손잡고 올라가니 금방이었어요.\n\n---꽃\n\n점심에는 바닷가를 걸었어요. 민지랑 현지가 파도 쫓아다니느라 신발이 다 젖었어요.\n\n숙소 앞 꽃길에서 할머니가 제일 예쁘다고 하셨어요. 내년에도 꼭 다시 오기로 약속!', weather: { code: 3, tmax: 12, tmin: 7, rain: 0, place: '' } }, '장순조'), { media: [{ path: 'demo/1.svg', type: 'image' }, { path: 'demo/2.svg', type: 'image' }, { path: 'demo/3.svg', type: 'image' }] }),
+    Object.assign(P('post', '할머니 생신 잔치 (예시)', 3, null, { board: '일상', pin: false, html: '<h3>할머니 77번째 생신 🎂</h3><p>온 가족이 모여 <b>할머니 생신</b>을 축하했어요. 미역국은 고모가, 갈비찜은 아빠가 했어요.</p><div class="w-collage w-c3"><img data-path="demo/1.svg"><img data-path="demo/2.svg"><img data-path="demo/3.svg"></div><blockquote class="w-q2">"너희들이 다 모이니 이게 제일 좋은 선물이다" - 할머니</blockquote><div class="w-hr3 w-hrd">✿ ❀ ✿</div><p>다음 모임 메뉴도 정해요!</p><div class="w-poll" data-poll="demo1" data-q="설날 메뉴 뭐 먹을까?" data-opts="갈비찜|잡채|떡국"></div><div class="w-place"><b>📍 할머니 댁</b><span>부산 해운대구</span></div>' }, '장미'), { media: [{ path: 'demo/1.svg', type: 'image' }, { path: 'demo/2.svg', type: 'image' }, { path: 'demo/3.svg', type: 'image' }] }),
     P('history', '고혈압 진단 (예시)', 900, 'm1', { when: '2018년', htype: '질병', hospital: '예시내과', note: '혈압약 복용 중 (예시)' }, '장미'),
     P('insurance', '국민건강보험 (예시)', 3, 'm1', { company: '국민건강보험공단', policyNo: '', phone: '1577-1000', claimUrl: '', memo: '' }, '장미')
   ] };
@@ -76,8 +77,8 @@ function makeDemoClient() {
   };
 }
 
-const KIND = {photo:'사진·영상', health:'진료 기록', place:'맛집·볼거리', diary:'우리 기록', notice:'공지사항', history:'과거 병력', insurance:'보험', event:'가족 일정', checkin:'체크 포인트'};
-const FEED_KINDS = ['photo','health','place','diary','notice'];
+const KIND = {photo:'사진·영상', health:'진료 기록', place:'맛집·볼거리', diary:'우리 기록', notice:'공지사항', history:'과거 병력', insurance:'보험', event:'가족 일정', checkin:'체크 포인트', post:'게시글'};
+const FEED_KINDS = ['photo','health','place','diary','notice','post'];
 const FORM_KINDS = ['event','diary','place','health','history','insurance','notice']; // 사진·영상은 구글 드라이브 폴더로 올려요
 const DRIVE_ID = cfg.DRIVE_FOLDER_ID || '';
 const DRIVE_URL = DRIVE_ID ? 'https://drive.google.com/drive/folders/' + encodeURIComponent(DRIVE_ID) : '';
@@ -376,7 +377,7 @@ function renderHome() {
   const lastDiary = sortByDate(posts.filter(p => p.kind === 'diary'))[0];
   const md = s => { if (!s) return ''; const [,m,d] = s.split('-'); return Number(m) + '월 ' + Number(d) + '일'; };
   const tiles = [
-    ['#album', 'photo', '#fbe3e3', '사진·영상', '구글 드라이브 앨범'],
+    ['#album', 'photo', '#fbe3e3', '사진·글', '글 ' + posts.filter(p => p.kind === 'post').length + '개'],
     ['#health', 'health', '#efe1f0', '건강·병원', nextVisit ? md(nextVisit.next) + ' ' + memberName(nextVisit.member) + ' 진료' : '기록 ' + cnt('health') + '건'],
     ['#places', 'place', '#f8ead9', '맛집·볼거리', '추천 ' + cnt('place') + '곳'],
     ['#diary', 'diary', '#e3ebf2', '우리 기록', lastDiary ? lastDiary.title : '첫 기록을 남겨 보세요'],
@@ -387,16 +388,90 @@ function renderHome() {
   $('#feed').innerHTML = recent.length ? recent.map(p => {
     const m = firstImage(p);
     const title = p.kind === 'health' ? memberName(p.member) + ' · ' + (p.hospital||'') : p.title;
-    return `<div class="item">${m && p.kind!=='health' ? `<img src="${esc(src(m))}" alt="" loading="lazy" data-v="${esc(m.path)}">` : `<div class="ph">${esc(KIND[p.kind].slice(0,2))}</div>`}
+    return `<div class="item"${p.kind === 'post' ? ` data-open="${esc(p.id)}" style="cursor:pointer"` : ''}>${m && p.kind!=='health' ? `<img src="${esc(src(m))}" alt="" loading="lazy" data-v="${esc(m.path)}">` : `<div class="ph">${esc(KIND[p.kind].slice(0,2))}</div>`}
     <div><span class="tag ${p.kind==='health'?'h':''}">${esc(KIND[p.kind])}</span><h3 style="margin-top:6px">${esc(title)}</h3><p class="meta">${esc(fmtDate(p.date))}${by(p)}</p>${wxHtml(p)}</div></div>`;
   }).join('') : emptyBox('아직 올라온 소식이 없어요', '아래 가운데 + 버튼으로 첫 기록을 남겨 보세요. 사진·영상은 "사진" 메뉴의 드라이브 폴더에 올려요.', 'diary');
 }
+const BOARDS = ['일상','여행','사진','맛집','요리','건강','육아','반려견','자유'];
+let boardF = 'all', albumTab = 'posts', comments = [], reactions = [];
+window.FamilyMediaUrl = p => urls[p] || '';
+const postCover = p => { const m = (p.media || []).find(x => x.type === 'image'); return m ? src(m) : ''; };
+const excerpt = html => { const t = new DOMParser().parseFromString(html || '', 'text/html').body.textContent || ''; return t.replace(/\s+/g, ' ').trim().slice(0, 90); };
+const likesOf = id => reactions.filter(r => r.post_id === id && r.kind === 'like');
 function renderAlbum() {
-  const fr = $('#driveFrame');
-  if (DRIVE_ID && !fr.src) fr.src = 'https://drive.google.com/embeddedfolderview?id=' + encodeURIComponent(DRIVE_ID) + '#grid';
-  $('#driveOpen').href = DRIVE_URL || '#';
-  const list = allMedia();
-  $('#album').innerHTML = list.length ? list.map(({m,p}) => `<figure>${mediaHtml([m])}<figcaption>${esc(p.title||'')} · ${esc(fmtDate(p.date))}</figcaption></figure>`).join('') : '<p class="meta">우리 기록이나 맛집에 붙인 사진이 여기 모여요.</p>';
+  const fr = $('#driveFrame'); $('#driveOpen').href = DRIVE_URL || '#';
+  document.querySelectorAll('#albumTabs [data-atab]').forEach(b => b.setAttribute('aria-selected', b.dataset.atab === albumTab));
+  $('#postsWrap').hidden = albumTab !== 'posts'; $('#galleryWrap').hidden = albumTab !== 'gallery'; $('#driveWrap').hidden = albumTab !== 'drive';
+  if (albumTab === 'drive' && DRIVE_ID && !fr.src) fr.src = 'https://drive.google.com/embeddedfolderview?id=' + encodeURIComponent(DRIVE_ID) + '#grid';
+  chips($('#boardFilter'), [['all', '전체'], ...BOARDS.map(b => [b, b])], boardF, 'bf');
+  const list = posts.filter(p => p.kind === 'post' && (boardF === 'all' || p.board === boardF)).sort((a, b) => (b.pin ? 1 : 0) - (a.pin ? 1 : 0) || (b.created_at || '').localeCompare(a.created_at || ''));
+  $('#postList').innerHTML = list.length ? list.map(p => { const cv = postCover(p), nc = comments.filter(c => c.post_id === p.id).length, nl = likesOf(p.id).length;
+    return `<article class="pcard${p.pin ? ' pinned' : ''}" data-open="${esc(p.id)}" tabindex="0">${cv ? `<img src="${esc(cv)}" alt="" loading="lazy">` : ''}<div class="pc-b"><div class="row" style="gap:6px">${p.pin ? '<span class="tag h">공지</span>' : ''}<span class="tag">${esc(p.board || '일상')}</span></div><h3>${esc(p.title)}</h3><p class="meta pc-ex">${esc(excerpt(p.html))}</p><p class="meta">${esc(p.author || '')} · ${esc(fmtDate(p.date))} · ♡ ${nl} · 💬 ${nc}</p></div></article>`; }).join('')
+    : emptyBox('아직 글이 없어요', '위의 "글쓰기"로 사진과 이야기를 올려 보세요.', '');
+  const all = allMedia();
+  $('#album').innerHTML = all.length ? all.map(({m,p}) => `<figure>${mediaHtml([m])}<figcaption>${esc(p.title||'')} · ${esc(fmtDate(p.date))}</figcaption></figure>`).join('') : '<p class="meta">글에 올린 사진이 여기 모여요.</p>';
+}
+// 사진 줄이기: 긴 쪽 2048px, 용량 아끼기 (GIF는 그대로)
+async function shrink(f) {
+  if (!f.type.startsWith('image/') || f.type === 'image/gif' || f.size < 900 * 1024) return f;
+  try { const bm = await createImageBitmap(f); const s = Math.min(1, 2048 / Math.max(bm.width, bm.height)); const c = document.createElement('canvas'); c.width = Math.round(bm.width * s); c.height = Math.round(bm.height * s); c.getContext('2d').drawImage(bm, 0, 0, c.width, c.height);
+    const bl = await new Promise(r => c.toBlob(r, 'image/jpeg', 0.86)); return bl && bl.size < f.size ? new File([bl], f.name.replace(/\.[^.]+$/, '') + '.jpg', { type: 'image/jpeg' }) : f; } catch (e) { return f; }
+}
+async function writePost(p) {
+  if (!window.FamilyWriter) return;
+  window.FAMILY_MAX_VIDEO_MB = MAX_VIDEO_MB;
+  const r = await FamilyWriter.open({ post: p ? { title: p.title, board: p.board, pin: p.pin, html: p.html } : null, boards: BOARDS, naverSearch: (DEMO ? null : naverSearch) });
+  if (!r) return;
+  status('올리는 중…');
+  try {
+    let html = r.html; const paths = {};
+    const used = [...html.matchAll(/data-pend="(\d+)"/g)].map(x => +x[1]);
+    for (const [k, i] of [...new Set(used)].entries()) { status(`사진·영상 올리는 중 ${k + 1}/${new Set(used).size}`); const f = await shrink(r.files[i]); if (f.size > (f.type.startsWith('video/') ? MAX_VIDEO_MB : MAX_MB) * 1048576) throw { message: `"${f.name}" 파일이 너무 커요.` }; paths[i] = await uploadFile(f); }
+    html = html.replace(/data-pend="(\d+)"/g, (_, i) => paths[i] ? `data-path="${paths[i].path}"` : '');
+    html = FamilyWriter.sanitize(html);
+    const media = [...html.matchAll(/<(img|video)[^>]*data-path="([^"]+)"/g)].map(x => ({ path: x[2], type: x[1] === 'video' ? 'video' : 'image' }));
+    const row = { kind: 'post', title: r.title, date: p?.date || today(), member_id: null, data: { board: r.board, pin: r.pin, html, ...(p?.weather ? { weather: p.weather } : {}) }, media };
+    const q = p ? sb.from('posts').update({ ...row, edited_at: new Date().toISOString() }).eq('id', p.id) : sb.from('posts').insert({ ...row, created_by: me.id, author_name: myName });
+    const { error } = await q; if (error) throw error;
+    if (p) { const gone = (p.media || []).filter(m => !media.some(x => x.path === m.path)).map(m => m.path); if (gone.length) await sb.storage.from('media').remove(gone); }
+    status(''); await loadAll(); if (route !== 'album') location.hash = 'album';
+  } catch (e) { status('올리지 못했어요: ' + (e.message || e)); }
+}
+function pollHtml(el) {
+  const id = el.dataset.poll, q = el.dataset.q, opts = (el.dataset.opts || '').split('|'), votes = reactions.filter(r => r.kind === 'vote:' + id), mine = votes.find(v => v.user_id === me?.id), total = votes.length;
+  return `<div class="w-poll on"><b>📊 ${esc(q)}</b>${opts.map((o, i) => { const n = votes.filter(v => +v.value === i).length, pct = total ? Math.round(n / total * 100) : 0;
+    return `<button type="button" class="pv${mine && +mine.value === i ? ' mine' : ''}" data-vote="${esc(id)}" data-vi="${i}"><span class="bar" style="width:${pct}%"></span><span>${esc(o)}</span><small>${n}명 ${pct}%</small></button>`; }).join('')}<small class="meta">${total}명 참여${mine ? ' · 다시 누르면 바꿀 수 있어요' : ''} · ${esc(votes.map(v => v.user_name).join(', '))}</small></div>`;
+}
+let openPostId = null;
+function openPost(id) {
+  const p = posts.find(x => x.id === id); if (!p) return; openPostId = id;
+  let d = $('#postDlg'); if (!d) { d = document.createElement('dialog'); d.id = 'postDlg'; d.className = 'pview'; document.body.appendChild(d); }
+  const box = document.createElement('div'); box.innerHTML = FamilyWriter.sanitize(p.html || '');
+  box.querySelectorAll('img[data-path],video[data-path]').forEach(el => { el.src = urls[el.dataset.path] || ''; if (el.tagName === 'IMG') { el.loading = 'lazy'; el.dataset.v = el.dataset.path; } else { el.controls = true; el.playsInline = true; } });
+  box.querySelectorAll('.w-poll').forEach(el => { el.outerHTML = pollHtml(el); });
+  const likes = likesOf(id), iLike = likes.some(l => l.user_id === me?.id), cs = comments.filter(c => c.post_id === id).sort((a, b) => (a.created_at || '').localeCompare(b.created_at || ''));
+  d.innerHTML = `<div class="pv-top"><button type="button" class="ghost small" data-pv="close">← 목록</button><div class="row" style="gap:6px"><button type="button" class="ghost small" data-pv="edit">수정</button><button type="button" class="ghost small" data-del="${esc(id)}">삭제</button></div></div>
+    <article class="pv-body"><div class="row" style="gap:6px">${p.pin ? '<span class="tag h">공지</span>' : ''}<span class="tag">${esc(p.board || '일상')}</span></div><h1 class="pv-title">${esc(p.title)}</h1>
+    <p class="meta">${esc(p.author || '')} · ${esc(fmtDate(p.date))}${p.edited_at ? ' · 수정됨' : ''}</p><div class="w-doc">${box.innerHTML}</div>
+    <div class="pv-like"><button type="button" class="${iLike ? 'on' : ''}" data-like="${esc(id)}">${iLike ? '♥' : '♡'} 좋아요 ${likes.length}</button><span class="meta">${esc(likes.map(l => l.user_name).join(', '))}</span></div>
+    <section class="pv-cm"><h3>댓글 ${cs.length}</h3>${cs.map(c => `<div class="cm"><b>${esc(c.author_name)}</b><p>${esc(c.body)}</p><span class="meta">${esc(new Date(c.created_at).toLocaleString('ko-KR', { month: 'numeric', day: 'numeric', hour: '2-digit', minute: '2-digit' }))}${c.created_by === me?.id ? ` · <button type="button" class="linkb" data-delcm="${esc(c.id)}">지우기</button>` : ''}</span></div>`).join('') || '<p class="meta">첫 댓글을 남겨 주세요.</p>'}
+    <form class="cm-form" data-cmform="${esc(id)}"><textarea name="body" rows="2" maxlength="1000" placeholder="${esc(myName || '')}님, 댓글을 남겨 주세요" required></textarea><button type="submit">등록</button></form></section></article>`;
+  if (!d.open) d.showModal();
+}
+document.addEventListener('click', e => { const c = e.target.closest('[data-open]'); if (c && !e.target.closest('button,a')) openPost(c.dataset.open); });
+document.addEventListener('keydown', e => { if (e.key === 'Enter' && e.target.matches?.('[data-open]')) openPost(e.target.dataset.open); });
+document.addEventListener('submit', async e => {
+  const f = e.target.closest('[data-cmform]'); if (!f) return; e.preventDefault();
+  const body = f.body.value.trim(); if (!body) return; f.querySelector('button').disabled = true;
+  const { error } = await sb.from('comments').insert({ post_id: f.dataset.cmform, body, author_name: myName, created_by: me.id });
+  if (error) { alert('댓글을 올리지 못했어요.'); f.querySelector('button').disabled = false; return; }
+  await loadAll(); openPost(f.dataset.cmform);
+});
+async function react(postId, kind, value) {
+  const id = `${postId}_${me.id}_${kind}`, ex = reactions.find(r => r.id === id);
+  if (kind === 'like' && ex) await sb.from('reactions').delete().eq('id', id);
+  else await sb.from('reactions').upsert({ id, post_id: postId, user_id: me.id, user_name: myName, kind, value: String(value ?? '') });
+  await loadAll(); if (openPostId) openPost(openPostId);
 }
 const HTABS = [['visits','진료 기록','health'],['history','과거 병력표','history'],['insurance','보험','insurance']];
 function renderHealth() {
@@ -587,7 +662,7 @@ function openForm(kind, item) {
   const isMember = kind === 'member';
   $('#dlgTitle').textContent = isMember ? (item ? '가족 정보 수정' : '가족 추가') : (item ? '글 수정' : '올리기');
   $('#kindPick').hidden = isMember || !!item;
-  $('#kindPick').innerHTML = FORM_KINDS.map(k => [k, KIND[k]]).map(([k,l]) => `<button type="button" data-kind="${k}" aria-pressed="${k===kind}">${l}</button>`).join('');
+  $('#kindPick').innerHTML = `<button type="button" data-write="1" class="kw">✏️ 글쓰기</button>` + FORM_KINDS.map(k => [k, KIND[k]]).map(([k,l]) => `<button type="button" data-kind="${k}" aria-pressed="${k===kind}">${l}</button>`).join('');
   drawFields(item);
   $('#saveBtn').disabled = false; $('#saveBtn').textContent = '저장';
   $('#dlg').showModal();
@@ -672,15 +747,23 @@ let delArm = null;
 document.addEventListener('click', async e => {
   const t = e.target.closest('button,img,video'); if (!t) return;
   const d = t.dataset;
-  if (t.id === 'addBtn') { if (route === 'album' && DRIVE_URL) { window.open(DRIVE_URL, '_blank', 'noopener'); return; } return openForm(route === 'health' ? (HTABS.find(x => x[0] === healthTab) || HTABS[0])[2] : route === 'places' ? 'place' : 'diary'); }
+  if (t.id === 'addBtn') { if (route === 'album' || route === 'home') return writePost(null); return openForm(route === 'health' ? (HTABS.find(x => x[0] === healthTab) || HTABS[0])[2] : route === 'places' ? 'place' : 'diary'); }
   if (t.id === 'openEm') { location.hash = 'emergency'; return; }
   if (t.id === 'addMember' || d.addmember) return openForm('member');
   if (d.cal) { calM += +d.cal; if (calM < 0) { calM = 11; calY--; } if (calM > 11) { calM = 0; calY++; } return renderCalendar(); }
   if (d.day) { calSel = d.day; return renderCalendar(); }
-  if (d.lay) { $('#f_layout').value = d.lay; t.parentElement.querySelectorAll('[data-lay]').forEach(x => x.setAttribute('aria-pressed', x === t)); return; }
+  if (d.lay && $('#f_layout')) { $('#f_layout').value = d.lay; t.parentElement.querySelectorAll('[data-lay]').forEach(x => x.setAttribute('aria-pressed', x === t)); return; }
   if (d.nsearch) return doNaverSearch(d.nsearch);
   if (d.npick != null) return pickNaver(+d.npick);
   if (t.id === 'naverAll') return refreshNaverAll(t);
+  if (t.id === 'writeBtn' || d.write) { if ($('#dlg').open) $('#dlg').close(); return writePost(null); }
+  if (d.atab) { albumTab = d.atab; return renderAlbum(); }
+  if (d.bf) { boardF = d.bf; return renderAlbum(); }
+  if (d.pv === 'close') { openPostId = null; return $('#postDlg').close(); }
+  if (d.pv === 'edit') { const p = posts.find(x => x.id === openPostId); $('#postDlg').close(); openPostId = null; return writePost(p); }
+  if (d.like) return react(d.like, 'like');
+  if (d.vote) return react(openPostId, 'vote:' + d.vote, d.vi);
+  if (d.delcm) { await sb.from('comments').delete().eq('id', d.delcm); await loadAll(); return openPostId && openPost(openPostId); }
   if (d.mcat) { mapCat = d.mcat; return renderMap(); }
   if (d.mapgo) return mapFocus(d.mapgo);
   if (t.id === 'checkHere') return checkHere(t);
@@ -692,7 +775,7 @@ document.addEventListener('click', async e => {
   if (d.geoclear) { $('#f_geo').value = ''; $('#geoTxt').textContent = '아직 없음'; t.remove(); return; }
   if (d.addevent) { prefillDate = d.addevent; return openForm('event'); }
   if (d.add) return openForm(d.add === 'photo' ? 'diary' : d.add);
-  if (d.edit) { const p = posts.find(x => x.id === d.edit); return openForm(p.kind, p); }
+  if (d.edit) { const p = posts.find(x => x.id === d.edit); return p.kind === 'post' ? writePost(p) : openForm(p.kind, p); }
   if (d.editmember) return openForm('member', members.find(m => m.id === d.editmember));
   if (d.del || d.delmember) {
     const key = d.del || d.delmember;
@@ -749,14 +832,16 @@ async function signUrls() {
   }
 }
 async function loadAll() {
-  const [m, p, r] = await Promise.all([
+  const [m, p, r, cm, rx] = await Promise.all([
     sb.from('members').select('*').order('sort_order', { ascending: true, nullsFirst: false }).order('created_at', { ascending: true }),
     sb.from('posts').select('*').order('created_at', { ascending: false }).limit(1000),
-    sb.from('ratings').select('*')
+    sb.from('ratings').select('*'),
+    sb.from('comments').select('*').order('created_at', { ascending: true }),
+    sb.from('reactions').select('*')
   ]);
   if (m.error || p.error) { status('불러오지 못했어요: ' + (m.error || p.error).message); return; }
   status('');
-  members = m.data.slice().sort((a,b) => (a.sort_order ?? 1e9) - (b.sort_order ?? 1e9) || (a.created_at||'').localeCompare(b.created_at||'')); posts = p.data.map(fromRow).filter(x => KIND[x.kind]); ratings = r.error ? [] : r.data;
+  members = m.data.slice().sort((a,b) => (a.sort_order ?? 1e9) - (b.sort_order ?? 1e9) || (a.created_at||'').localeCompare(b.created_at||'')); posts = p.data.map(fromRow).filter(x => KIND[x.kind]); ratings = r.error ? [] : r.data; comments = cm?.error ? [] : (cm?.data || []); reactions = rx?.error ? [] : (rx?.data || []);
   await signUrls();
   render();
 }
@@ -766,7 +851,9 @@ function subscribe() {
   const later = () => { clearTimeout(reloadT); reloadT = setTimeout(loadAll, 400); };
   channel = sb.channel('family').on('postgres_changes', { event: '*', schema: 'public', table: 'posts' }, later)
     .on('postgres_changes', { event: '*', schema: 'public', table: 'members' }, later)
-    .on('postgres_changes', { event: '*', schema: 'public', table: 'ratings' }, later).subscribe();
+    .on('postgres_changes', { event: '*', schema: 'public', table: 'ratings' }, later)
+    .on('postgres_changes', { event: '*', schema: 'public', table: 'comments' }, later)
+    .on('postgres_changes', { event: '*', schema: 'public', table: 'reactions' }, later).subscribe();
 }
 
 const greetTime = () => { const h = new Date().getHours(); return h < 11 ? '아침' : h < 17 ? '오후' : '저녁'; };
