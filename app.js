@@ -6,9 +6,11 @@ const today = () => { const d = new Date(); return d.getFullYear() + '-' + Strin
 const fmtDate = s => { if (!s) return ''; const [y,m,d] = s.split('-'); return y + '년 ' + Number(m) + '월 ' + Number(d) + '일'; };
 const age = b => { if (!b) return ''; const [y,m,d] = b.split('-').map(Number); const t = new Date(); let a = t.getFullYear() - y; if (t.getMonth()+1 < m || (t.getMonth()+1 === m && t.getDate() < d)) a--; return isNaN(a) ? '' : '만 ' + a + '세'; };
 const safeUrl = u => /^https:\/\//i.test(u || '') ? u : '';
-const MAX_MB = 50;
+const MAX_MB = 50;      // 사진·문서 한 개 최대 크기 (Supabase 무료 플랜 한도)
+const MAX_FILES = 50;   // 한 번에 올릴 수 있는 사진 수
 
 const cfg = window.FAMILY_CONFIG || {};
+const MAX_VIDEO_MB = Number(cfg.MAX_VIDEO_MB) || 50; // 동영상 한 개 최대 크기 (Supabase 유료면 config.js에서 500)
 const DEMO = !cfg.SUPABASE_URL || cfg.SUPABASE_URL.includes('YOUR-') || !window.supabase;
 if (DEMO) document.body.insertAdjacentHTML('afterbegin', '<div class="demo">미리보기 모드예요. 예시 내용이 보이고, 올린 내용은 새로고침하면 사라져요. 실제로 쓰려면 README의 설정을 마쳐 주세요.</div>');
 const sb = DEMO ? makeDemoClient() : window.supabase.createClient(cfg.SUPABASE_URL, cfg.SUPABASE_ANON_KEY);
@@ -300,7 +302,7 @@ addEventListener('hashchange', go);
 // ---------- 글쓰기 폼 ----------
 function fieldHtml(f, val) {
   const id = 'f_' + f.k, req = f.req ? ' required' : '', r = f.req ? ' *' : '';
-  if (f.t === 'files') return `<label for="${id}">${f.l}<input id="${id}" type="file" multiple accept="${f.accept}"></label><div id="keep" class="thumbs"></div><div id="prog" class="prog"></div>`;
+  if (f.t === 'files') return `<label for="${id}">${f.l} <small>(사진 ${MAX_FILES}장, 동영상 ${MAX_VIDEO_MB}MB까지)</small><input id="${id}" type="file" multiple accept="${f.accept}"></label><div id="keep" class="thumbs"></div><div id="prog" class="prog"></div>`;
   if (f.t === 'area') return `<label for="${id}">${f.l}${r}<textarea id="${id}" placeholder="${esc(f.ph||'')}"${req}>${esc(val)}</textarea></label>`;
   if (f.t === 'select') return `<label for="${id}">${f.l}${r}<select id="${id}">${f.opts.map(o => `<option value="${esc(o)}"${o===val?' selected':''}>${esc(o||'선택 안 함')}</option>`).join('')}</select></label>`;
   if (f.t === 'member') return `<label for="${id}">${f.l}${r}<select id="${id}"${req}><option value="">가족 선택</option>${members.map(m => `<option value="${esc(m.id)}"${m.id===val?' selected':''}>${esc(m.name)}</option>`).join('')}</select></label>${members.length ? '' : '<p class="err">먼저 "가족" 메뉴에서 가족을 등록해 주세요.</p>'}`;
@@ -357,7 +359,14 @@ $('#form').addEventListener('submit', async e => {
     } else {
       const media = [...keepMedia];
       const files = [...($('#f_files')?.files || [])];
-      for (const f of files) if (f.size > MAX_MB * 1024 * 1024) throw { message: `"${f.name}" 파일이 ${MAX_MB}MB보다 커서 올릴 수 없어요. 짧게 자르거나 화질을 낮춰 주세요.` };
+      const imgs = files.filter(f => !f.type.startsWith('video/'));
+      if (imgs.length > MAX_FILES) throw { message: `사진은 한 번에 ${MAX_FILES}장까지 올릴 수 있어요. 지금 ${imgs.length}장을 골랐어요.` };
+      for (const f of files) {
+        const isVideo = f.type.startsWith('video/'), lim = isVideo ? MAX_VIDEO_MB : MAX_MB;
+        if (f.size > lim * 1024 * 1024) throw { message: isVideo
+          ? `"${f.name}" 동영상이 ${lim}MB보다 커요. 500MB까지 큰 동영상은 아래 '사진' 메뉴의 구글 드라이브에 올려 주세요.`
+          : `"${f.name}" 파일이 ${lim}MB보다 커서 올릴 수 없어요.` };
+      }
       for (let i = 0; i < files.length; i++) { $('#prog').textContent = `파일 올리는 중 ${i+1}/${files.length}: ${files[i].name}`; media.push(await uploadFile(files[i])); }
       const { title = '', member = '', ...rest } = out; let date = out.date || ''; delete rest.date;
       if (!date && !editing && ['notice','history','insurance'].includes(curKind)) date = today();
