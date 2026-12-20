@@ -168,6 +168,13 @@ footer{padding-block:12px 20px;color:var(--sub);font-size:13px}
 .w-doc img,.w-doc video{max-width:100%;border-radius:14px;display:block}
 .w-doc h2{font-family:"Gowun Batang",serif;font-size:24px;margin:18px 0 6px}.w-doc h3{font-size:19px;margin:14px 0 4px}
 .w-fig{margin:14px 0;text-align:center}.w-fig img,.w-fig video{margin:0 auto}.w-fig figcaption{font-size:13.5px;color:var(--sub);margin-top:6px}
+.w-side{display:flex;gap:16px;align-items:flex-start;margin:16px 0}.w-side-r{flex-direction:row-reverse}
+.w-sfig{margin:0;flex:0 0 40%;min-width:0}.w-sfig img,.w-sfig video{width:100%}
+.w-stext{flex:1;min-width:0}.w-stext>*:first-child{margin-top:0}.w-stext p{margin:0 0 8px}
+.w-side.w-z1 .w-sfig{flex-basis:25%}.w-side.w-z2 .w-sfig{flex-basis:33%}.w-side.w-z3 .w-sfig{flex-basis:40%}.w-side.w-z4 .w-sfig{flex-basis:50%}.w-side.w-z5 .w-sfig{flex-basis:60%}.w-side.w-z6 .w-sfig{flex-basis:70%}
+.w-fig.w-z1,.w-collage.w-z1,.w-slide.w-z1{width:35%}.w-fig.w-z2,.w-collage.w-z2,.w-slide.w-z2{width:50%}.w-fig.w-z3,.w-collage.w-z3,.w-slide.w-z3{width:65%}.w-fig.w-z4,.w-collage.w-z4,.w-slide.w-z4{width:80%}.w-fig.w-z5,.w-collage.w-z5,.w-slide.w-z5{width:90%}
+.w-fig[class*="w-z"],.w-collage[class*="w-z"],.w-slide[class*="w-z"]{margin-left:auto;margin-right:auto}.w-fig[class*="w-z"] img,.w-fig[class*="w-z"] video{width:100%}
+@media (max-width:420px){.w-side{gap:10px}.w-stext{font-size:15px;line-height:1.7}}
 .w-collage{display:grid;gap:6px;margin:14px 0}.w-collage img,.w-collage video{width:100%;height:100%;object-fit:cover;aspect-ratio:1;border-radius:10px}
 .w-c2{grid-template-columns:1fr 1fr}.w-c3{grid-template-columns:2fr 1fr;grid-template-rows:1fr 1fr}.w-c3>:first-child{grid-row:1/3;aspect-ratio:auto}.w-c4{grid-template-columns:1fr 1fr}
 .w-slide{display:flex;gap:8px;overflow-x:auto;scroll-snap-type:x mandatory;margin:14px 0;padding-bottom:6px}.w-slide img,.w-slide video{flex:none;width:86%;scroll-snap-align:center;aspect-ratio:4/3;object-fit:cover}
@@ -210,6 +217,17 @@ hr.w-hr1{border:0;height:1px;background:var(--pink);margin:22px 0}hr.w-hr2{borde
 .wr-meta{display:flex;gap:10px;align-items:center;flex-wrap:wrap}.wr-meta select{min-height:36px;border-radius:10px}
 .wr-pin{display:flex;flex-direction:row;align-items:center;gap:6px;font-size:14px}
 .wr-title{width:100%;border:0;border-bottom:1px solid var(--line);font-family:"Gowun Batang",serif;font-size:26px;padding:12px 0;margin:8px 0 12px;background:transparent;outline:none}
+.wr-ed img,.wr-ed video{cursor:pointer}.wr-ed .wr-sel{outline:3px solid #c0506e;outline-offset:4px;border-radius:14px}
+.wr-imgbar{display:flex;flex-direction:column;gap:8px;padding:10px 12px calc(10px + env(safe-area-inset-bottom));border-top:1px solid var(--line);background:#fff;box-shadow:0 -8px 24px rgba(62,26,47,.08)}.wr-imgbar[hidden]{display:none}
+.wr-ib-row{display:flex;flex-wrap:wrap;gap:6px;align-items:center}.wr-ib-row button{min-height:38px;padding:0 12px;border-radius:999px;background:var(--soft);color:var(--ink);font-size:14px;width:auto}.wr-ib-row button.on{background:var(--plum,#6d3355);color:#fff}
+.wr-ib-row input[type=range]{flex:1;min-width:120px;accent-color:#c0506e;min-height:0;padding:0;border:0;background:none}.wr-ib-l{font-size:14px;font-weight:700}.wr-ib-v{font-size:13px;color:var(--sub);min-width:38px}
+.wr-lays{display:grid;grid-template-columns:repeat(auto-fill,minmax(140px,1fr));gap:8px}.wr-lays button{display:flex;flex-direction:column;align-items:center;gap:6px;background:#fff;color:var(--ink);border-radius:14px;padding:10px 8px;font-size:13.5px;min-height:0;width:auto}
+.wr-ico{display:flex;gap:4px;width:64px;height:40px}.wr-ico i{display:block;border-radius:4px}.wr-ico .m{background:#e9b8c4;flex:0 0 42%}.wr-ico .t{flex:1;background:repeating-linear-gradient(#cdb6be 0 3px,transparent 3px 8px)}
+.wr-ico.r{flex-direction:row-reverse}.wr-ico.c .m{flex:1}.wr-ico.g{flex-wrap:wrap}.wr-ico.g .m{flex:0 0 calc(50% - 2px);height:18px}.wr-ico.s .m{flex:0 0 70%}.wr-ico.s .m+.m{flex:0 0 30%;opacity:.5}.wr-tip{font-size:12.5px;color:var(--sub)}
+.wr-xw{position:relative}.wr-xb{width:40px !important;min-height:40px;height:40px;padding:0;border-radius:50%;background:var(--soft);color:var(--ink);font-size:18px}.wr-xb.armed{background:#c0506e;color:#fff}
+.wr-ask{position:absolute;left:0;top:calc(100% + 8px);z-index:5;width:max-content;max-width:72vw;background:var(--nav,#3e1a2f);color:#fff;font-size:13.5px;line-height:1.4;padding:9px 12px;border-radius:12px;box-shadow:0 8px 24px rgba(62,26,47,.25)}.wr-ask::before{content:"";position:absolute;left:14px;top:-6px;border:6px solid transparent;border-top:0;border-bottom-color:var(--nav,#3e1a2f)}
+.wr-ask.warn{background:#c0392b}.wr-ask.warn::before{border-bottom-color:#c0392b}.wr-ask[hidden]{display:none}
+.wr-ed .w-ph{color:#b9a2ab;cursor:text}
 .wr-ed{min-height:50vh;outline:none}
 .wr-ed:empty::before{content:attr(data-ph);color:#b9a2ab}
 /* 구분선 */
@@ -350,6 +368,11 @@ i.ev{background:#d9789a}i.bd{background:#e0a24a}i.hp{background:#9a72b5}
 .bn-dots button.on{width:24px;background:#fff}
 @media(prefers-reduced-motion:reduce){.bn-slide.on img,.bn-slide.on .bn-ph,.bn-sparkles i{animation:none}.bn-sparkles i{opacity:.6}.bn-slide{transition:opacity .3s}}
 @media(prefers-reduced-motion:no-preference){.tile,.card{transition:transform .15s}.tile:hover,.card:hover{transform:translateY(-2px)}}
+.nroute{display:inline-flex;align-items:center;gap:4px;min-height:36px;padding:0 14px;border-radius:999px;background:#fff;color:#029a46;font-size:14px;font-weight:700;width:auto;border:2px solid #03c75a}
+.nrow{gap:8px;align-items:center;flex-wrap:wrap;margin:6px 0}.w-place .nroute{margin-top:6px;align-self:flex-start}
+.calnav select{min-height:34px;padding:0 6px;border-radius:10px;font-size:14px;width:auto;border:1px solid var(--line);background:var(--card);color:var(--ink)}
+.cquick{display:flex;flex-direction:column;gap:8px;margin-top:10px;padding-top:10px;border-top:1px dashed var(--line)}.cquick input{width:100%;min-height:42px;border-radius:12px}.cq2{flex-wrap:nowrap;gap:6px}.cq2 input{flex:1}.cq2 button{white-space:nowrap;width:auto}
+.wr-meta{display:flex;flex-wrap:wrap;gap:8px 14px;align-items:center}.wr-cal{display:flex;gap:6px;width:100%}.wr-cal[hidden]{display:none}.wr-cal input{flex:1;min-height:40px}
 </style>
 </head>
 <body>

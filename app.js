@@ -96,6 +96,18 @@ const insurerUrl = n => (INSURERS.find(x => x[0] === n) || [])[1] || '';
 const geoOf = p => { const m = String(p.geo || '').match(/^(-?\d+(?:\.\d+)?),(-?\d+(?:\.\d+)?)$/); return m ? [+m[1], +m[2]] : null; };
 const naverAt = (lat, lng, name) => 'https://map.naver.com/p/search/' + encodeURIComponent(name ? name : lat + ',' + lng) + '?c=' + lng + ',' + lat + ',16,0,0,0,dh';
 const naverMap = p => safeUrl(p.link) && /naver/i.test(p.link) ? p.link : geoOf(p) && !p.area ? naverAt(geoOf(p)[0], geoOf(p)[1], p.title || p.hospital) : 'https://map.naver.com/p/search/' + encodeURIComponent([p.title || p.hospital, p.area].filter(Boolean).join(' '));
+// 바로 길안내: 휴대폰은 네이버 지도 앱 길찾기, 앱이 없거나 컴퓨터면 네이버지도 웹
+const llOf = p => geoOf(p) || (p?.ninfo?.lat && p?.ninfo?.lng ? [+p.ninfo.lat, +p.ninfo.lng] : null);
+const routeBtn = (name, ll) => name || ll ? `<button type="button" class="nroute" data-route="${esc(JSON.stringify({ n: name || '', ll: ll || null }))}">🧭 바로 길안내</button>` : '';
+function goRoute(r) {
+  const app = encodeURIComponent(location.hostname || 'family-home'), name = r.n || '목적지';
+  const web = r.ll ? naverAt(r.ll[0], r.ll[1], r.n) : 'https://map.naver.com/p/search/' + encodeURIComponent(name);
+  if (!/Android|iPhone|iPad|iPod/i.test(navigator.userAgent)) return window.open(web, '_blank', 'noopener');
+  const scheme = r.ll ? `nmap://route/car?dlat=${r.ll[0]}&dlng=${r.ll[1]}&dname=${encodeURIComponent(name)}&appname=${app}` : `nmap://search?query=${encodeURIComponent(name)}&appname=${app}`;
+  let left = false; const hid = () => { left = true; }; document.addEventListener('visibilitychange', hid, { once: true });
+  location.href = scheme;
+  setTimeout(() => { document.removeEventListener('visibilitychange', hid); if (!left && !document.hidden) location.href = web; }, 1600);
+}
 const F = {
  checkin:[{k:'ctype',l:'종류',t:'select',opts:['기타','맛집','볼거리','병원']},{k:'title',l:'이름',req:1,ph:'예: 할머니 댁, 공원',naver:1},{k:'date',l:'날짜',t:'date',req:1},{k:'geo',l:'위치 (GPS 체크)',t:'geo'},{k:'memo',l:'메모',t:'area'}],
  event:[{k:'title',l:'일정',req:1,ph:'예: 할머니 생신 모임'},{k:'date',l:'날짜',t:'date',req:1},{k:'end',l:'끝나는 날 (여러 날이면)',t:'date'},{k:'time',l:'시간',ph:'예: 오후 6시'},{k:'member',l:'누구 일정 (선택)',t:'member'},{k:'where',l:'어디서',ph:'예: 할머니 댁'},{k:'geo',l:'위치 (GPS 체크)',t:'geo'},{k:'memo',l:'메모',t:'area'}],
@@ -170,8 +182,9 @@ function calItems(day) {
   const out = [], md = day.slice(5);
   for (const p of posts) {
     if (p.kind === 'event' && p.date && day >= p.date && day <= (p.end && p.end >= p.date ? p.end : p.date))
-      out.push({ c: 'ev', t: p.title, s: [p.time, p.where, p.member ? memberName(p.member) : '', p.weather ? wxOf(p.weather.code)[1] + ' ' + p.weather.tmin + '°/' + p.weather.tmax + '°' : ''].filter(Boolean).join(' · '), id: p.id });
-    if (p.kind === 'health' && p.next === day) out.push({ c: 'hp', t: '🏥 ' + memberName(p.member) + ' 진료', s: p.hospital || '' });
+      out.push({ c: 'ev', t: p.title, s: [p.time, p.where, p.member ? memberName(p.member) : '', p.weather ? wxOf(p.weather.code)[1] + ' ' + p.weather.tmin + '°/' + p.weather.tmax + '°' : ''].filter(Boolean).join(' · '), id: p.id, memo: p.memo || '', rt: p.where || geoOf(p) ? { n: p.where || p.title, ll: geoOf(p) } : null });
+    if (p.kind === 'post' && p.cal?.date === day) { const pl = (p.html || '').match(/class="w-place"[^>]*><b>📍\s*([^<]+)</u); out.push({ c: 'ev', t: '✏️ ' + p.title, s: [p.cal.time, p.author].filter(Boolean).join(' · '), open: p.id, rt: pl ? { n: pl[1].replace(/&amp;/g, '&').trim(), ll: null } : null }); }
+    if (p.kind === 'health' && p.next === day) out.push({ c: 'hp', t: '🏥 ' + memberName(p.member) + ' 진료', s: p.hospital || '', rt: p.hospital ? { n: p.hospital, ll: llOf(p) } : null });
   }
   for (const m of members) if (m.birth && m.birth.slice(5) === md) {
     const age = +day.slice(0, 4) - +m.birth.slice(0, 4);
@@ -192,10 +205,13 @@ function renderCalendar() {
   }
   const sel = calItems(calSel), [, sm, sd] = calSel.split('-');
   box.innerHTML = `<div class="row" style="justify-content:space-between;align-items:center"><h2 style="font-size:19px">가족 캘린더</h2>
-    <div class="row" style="gap:6px"><button type="button" class="ghost small" data-cal="-1" aria-label="이전 달">‹</button><b class="calt">${calY}년 ${calM + 1}월</b><button type="button" class="ghost small" data-cal="1" aria-label="다음 달">›</button></div></div>
+    <div class="row calnav" style="gap:4px"><button type="button" class="ghost small" data-cal="-1" aria-label="이전 달">‹</button><select id="calYs" aria-label="년도">${Array.from({ length: 21 }, (_, k) => calY - 10 + k).map(y => `<option value="${y}"${y === calY ? ' selected' : ''}>${y}년</option>`).join('')}</select><select id="calMs" aria-label="월">${Array.from({ length: 12 }, (_, k) => `<option value="${k}"${k === calM ? ' selected' : ''}>${k + 1}월</option>`).join('')}</select><button type="button" class="ghost small" data-cal="1" aria-label="다음 달">›</button><button type="button" class="ghost small" data-caltoday="1">오늘</button></div></div>
     <div class="cgrid">${['일','월','화','수','목','금','토'].map((w, i) => `<span class="cw${i === 0 ? ' sun' : i === 6 ? ' sat' : ''}">${w}</span>`).join('')}${cells}</div>
-    <div class="cday"><div class="row" style="justify-content:space-between"><b>${+sm}월 ${+sd}일</b><button type="button" class="ghost small" data-addevent="${calSel}">+ 일정 추가</button></div>
-    ${sel.length ? sel.map(x => `<div class="crow"><i class="${x.c}"></i><div style="flex:1"><b>${esc(x.t)}</b>${x.s ? `<span class="meta"> ${esc(x.s)}</span>` : ''}</div>${x.id ? `<button type="button" class="ghost small" data-edit="${esc(x.id)}">수정</button>` : ''}</div>`).join('') : '<p class="meta" style="margin:0">일정이 없어요.</p>'}</div>`;
+    <div class="cday"><div class="row" style="justify-content:space-between"><b>${+calSel.slice(0, 4) !== new Date().getFullYear() ? calSel.slice(0, 4) + '년 ' : ''}${+sm}월 ${+sd}일 (${'일월화수목금토'[new Date(calSel).getDay()]})</b><button type="button" class="ghost small" data-addevent="${calSel}">자세히 등록</button></div>
+    ${sel.length ? sel.map(x => `<div class="crow"><i class="${x.c}"></i><div style="flex:1;min-width:0"><b>${esc(x.t)}</b>${x.s ? `<span class="meta"> ${esc(x.s)}</span>` : ''}${x.memo ? `<div class="meta">${esc(x.memo)}</div>` : ''}${x.rt ? `<div style="margin-top:4px">${routeBtn(x.rt.n, x.rt.ll)}</div>` : ''}</div>${x.id ? `<button type="button" class="ghost small" data-edit="${esc(x.id)}">수정</button>` : ''}${x.open ? `<button type="button" class="ghost small" data-openpost="${esc(x.open)}">글 보기</button>` : ''}</div>`).join('') : '<p class="meta" style="margin:0 0 4px">일정이 없어요. 아래에 바로 적어 보세요.</p>'}
+    <form class="cquick" id="calQuick" data-day="${calSel}" autocomplete="off"><input name="t" maxlength="60" placeholder="${+sm}월 ${+sd}일에 뭐가 있나요? (예: 가족 외식)" required aria-label="간단 내용">
+      <div class="row cq2"><input name="w" maxlength="80" placeholder="장소 (선택, 예: 해운대 할매국밥)" aria-label="장소"><button type="button" class="ghost small" data-calgps="1" title="지금 있는 곳을 장소로">📍 지금 위치</button></div>
+      <input type="hidden" name="g"><div class="row" style="justify-content:space-between;align-items:center"><span class="meta" id="calQmsg"></span><button type="submit" class="small">등록</button></div></form></div>`;
 }
 
 
@@ -317,7 +333,7 @@ async function renderMap() {
   const pts = mapPoints().filter(x => mapCat === 'all' || x.cat === mapCat);
   $('#mapList').innerHTML = pts.length ? sortByDate(pts.map(x => Object.assign(x.p, { _x: x }))).map(p => { const x = p._x; return `<div class="item"><div class="ph" style="background:${CAT_COLOR[x.cat]}22">${CAT_EMOJI[x.cat]}</div>
     <div style="flex:1"><span class="tag">${esc(x.cat)}</span><h3 style="margin-top:6px">${esc(x.name)}</h3><p class="meta">${esc(fmtDate(p.date))}${by(p)}</p>${wxHtml(p)}
-    <div class="row" style="margin-top:6px"><button type="button" class="ghost small" data-mapgo="${esc(p.id)}">지도에서 보기</button><a class="naver" href="${esc(naverAt(x.ll[0], x.ll[1], x.name.split(' · ')[0]))}" target="_blank" rel="noopener">N 네이버지도</a></div></div></div>`; }).join('')
+    <div class="row" style="margin-top:6px"><button type="button" class="ghost small" data-mapgo="${esc(p.id)}">지도에서 보기</button><a class="naver" href="${esc(naverAt(x.ll[0], x.ll[1], x.name.split(' · ')[0]))}" target="_blank" rel="noopener">N 네이버지도</a>${routeBtn(x.name.split(' · ')[0], x.ll)}</div></div></div>`; }).join('')
     : emptyBox('아직 체크 포인트가 없어요', '맛집이나 병원에서 "여기 체크"를 누르면 위치가 남아요.', 'checkin');
   const el = $('#mapBox');
   try { mapKind = await loadMapLib(); } catch (e) { el.innerHTML = '<p class="meta" style="padding:20px">지도를 불러오지 못했어요. 인터넷 연결을 확인해 주세요.</p>'; return; }
@@ -430,7 +446,7 @@ async function writePost(p) {
     html = html.replace(/data-pend="(\d+)"/g, (_, i) => paths[i] ? `data-path="${paths[i].path}"` : '');
     html = FamilyWriter.sanitize(html);
     const media = [...html.matchAll(/<(img|video)[^>]*data-path="([^"]+)"/g)].map(x => ({ path: x[2], type: x[1] === 'video' ? 'video' : 'image' }));
-    const row = { kind: 'post', title: r.title, date: p?.date || today(), member_id: null, data: { board: r.board, pin: r.pin, html, ...(p?.weather ? { weather: p.weather } : {}) }, media };
+    const row = { kind: 'post', title: r.title, date: p?.date || today(), member_id: null, data: { board: r.board, pin: r.pin, ...(r.cal ? { cal: r.cal } : {}), html, ...(p?.weather ? { weather: p.weather } : {}) }, media };
     const q = p ? sb.from('posts').update({ ...row, edited_at: new Date().toISOString() }).eq('id', p.id) : sb.from('posts').insert({ ...row, created_by: me.id, author_name: myName });
     const { error } = await q; if (error) throw error;
     if (p) { const gone = (p.media || []).filter(m => !media.some(x => x.path === m.path)).map(m => m.path); if (gone.length) await sb.storage.from('media').remove(gone); }
@@ -449,6 +465,7 @@ function openPost(id) {
   const box = document.createElement('div'); box.innerHTML = FamilyWriter.sanitize(p.html || '');
   box.querySelectorAll('img[data-path],video[data-path]').forEach(el => { el.src = urls[el.dataset.path] || ''; if (el.tagName === 'IMG') { el.loading = 'lazy'; el.dataset.v = el.dataset.path; } else { el.controls = true; el.playsInline = true; } });
   box.querySelectorAll('.w-poll').forEach(el => { el.outerHTML = pollHtml(el); });
+  box.querySelectorAll('.w-place').forEach(el => { const nm = (el.querySelector('b')?.textContent || '').replace(/^📍\s*/u, '').trim(); if (nm) el.insertAdjacentHTML('beforeend', routeBtn(nm, null)); });
   const likes = likesOf(id), iLike = likes.some(l => l.user_id === me?.id), cs = comments.filter(c => c.post_id === id).sort((a, b) => (a.created_at || '').localeCompare(b.created_at || ''));
   d.innerHTML = `<div class="pv-top"><button type="button" class="ghost small" data-pv="close">← 목록</button><div class="row" style="gap:6px"><button type="button" class="ghost small" data-pv="edit">수정</button><button type="button" class="ghost small" data-del="${esc(id)}">삭제</button></div></div>
     <article class="pv-body"><div class="row" style="gap:6px">${p.pin ? '<span class="tag h">공지</span>' : ''}<span class="tag">${esc(p.board || '일상')}</span></div><h1 class="pv-title">${esc(p.title)}</h1>
@@ -484,7 +501,7 @@ function renderHealth() {
     el.innerHTML = list.length ? '<div class="grid">' + list.map(p => `<article class="card">${firstImage(p) ? mediaHtml([firstImage(p)], 'cover') : ''}<div class="body">
       <span><span class="tag h">${esc(memberName(p.member))}</span></span>
       <h3>${esc(p.hospital)}${p.dept ? ' · ' + esc(p.dept) : ''}</h3>
-      <p class="meta">${esc(fmtDate(p.date))}${p.doctorName ? ' · ' + esc(p.doctorName) : ''}${by(p)}</p>${wxHtml(p)}${ninfoHtml(p)}
+      <p class="meta">${esc(fmtDate(p.date))}${p.doctorName ? ' · ' + esc(p.doctorName) : ''}${by(p)}</p>${wxHtml(p)}${ninfoHtml(p)}${p.hospital ? `<div>${routeBtn(p.hospital, llOf(p))}</div>` : ''}
       ${p.symptom ? `<div><b>아픈 곳</b> ${esc(p.symptom)}</div>` : ''}
       ${p.content ? `<div><b>진료 내용</b> ${esc(p.content)}</div>` : ''}
       ${p.diagnosis ? `<div><b>진단</b> ${esc(p.diagnosis)}</div>` : ''}
@@ -567,7 +584,7 @@ function renderPlaces() {
     <h3><a href="${esc(naverMap(p))}" target="_blank" rel="noopener" style="color:inherit">${esc(p.title)}</a></h3>
     <p class="meta">${esc(p.area||'')}${p.date ? ' · ' + esc(fmtDate(p.date)) + ' 다녀옴' : ''}</p>${wxHtml(p)}${ninfoHtml(p)}
     ${p.desc ? `<div>${esc(p.desc)}</div>` : ''}
-    <a class="naver" href="${esc(naverMap(p))}" target="_blank" rel="noopener">N 네이버지도에서 보기</a>
+    <div class="row nrow"><a class="naver" href="${esc(naverMap(p))}" target="_blank" rel="noopener">N 네이버지도에서 보기</a>${routeBtn(p.title, llOf(p))}</div>
     ${rateBox(p)}
     ${(p.media||[]).length > 1 ? `<div class="thumbs">${mediaHtml(p.media.filter(m => m !== firstImage(p)))}</div>` : ''}${actions(p)}</div></article>`).join('') : emptyBox('추천 장소가 없어요', '맛있게 먹은 집, 좋았던 여행지를 가족에게 알려 주세요.', 'place');
 }
@@ -742,6 +759,21 @@ $('#form').addEventListener('submit', async e => {
   }
 });
 
+// ---------- 캘린더: 년·월 고르기, 날짜에 바로 적기 ----------
+document.addEventListener('change', e => { if (e.target.id === 'calYs' || e.target.id === 'calMs') { calY = +$('#calYs').value; calM = +$('#calMs').value; const last = new Date(calY, calM + 1, 0).getDate(); calSel = ymd(calY, calM, Math.min(+calSel.slice(8), last)); renderCalendar(); } });
+document.addEventListener('submit', async e => {
+  if (e.target.id !== 'calQuick') return; e.preventDefault();
+  const f = e.target, msg = $('#calQmsg'), title = f.t.value.trim(), where = f.w.value.trim(), geo = f.g.value; if (!title) return;
+  const btn = f.querySelector('[type=submit]'); btn.disabled = true; msg.textContent = '저장하는 중…';
+  try {
+    const data = { ...(where ? { where } : {}), ...(geo ? { geo } : {}) };
+    const w = await fetchWeather(f.dataset.day, data).catch(() => null); if (w) data.weather = w;
+    const { error } = await sb.from('posts').insert({ kind: 'event', title, date: f.dataset.day, member_id: null, data, media: [], created_by: me.id, author_name: myName });
+    if (error) throw error;
+    calSel = f.dataset.day; await loadAll();
+  } catch (err) { msg.textContent = '저장하지 못했어요: ' + (err.message || err); btn.disabled = false; }
+});
+
 // ---------- 버튼 클릭 ----------
 let delArm = null;
 document.addEventListener('click', async e => {
@@ -751,7 +783,11 @@ document.addEventListener('click', async e => {
   if (t.id === 'openEm') { location.hash = 'emergency'; return; }
   if (t.id === 'addMember' || d.addmember) return openForm('member');
   if (d.cal) { calM += +d.cal; if (calM < 0) { calM = 11; calY--; } if (calM > 11) { calM = 0; calY++; } return renderCalendar(); }
-  if (d.day) { calSel = d.day; return renderCalendar(); }
+  if (d.day && t.tagName === 'BUTTON') { calSel = d.day; renderCalendar(); setTimeout(() => $('#calQuick input[name=t]')?.focus({ preventScroll: true }), 30); $('#calQuick')?.scrollIntoView({ block: 'nearest', behavior: 'smooth' }); return; }
+  if (d.caltoday) { const n = new Date(); calY = n.getFullYear(); calM = n.getMonth(); calSel = today(); return renderCalendar(); }
+  if (d.openpost) return openPost(d.openpost);
+  if (d.route) { try { goRoute(JSON.parse(d.route)); } catch (err) {} return; }
+  if (d.calgps) { const f = $('#calQuick'), msg = $('#calQmsg'); msg.textContent = '위치 찾는 중…'; try { f.g.value = await getGPS(); msg.textContent = '📍 지금 위치를 넣었어요'; if (!f.w.value) f.w.value = '체크한 위치'; } catch (err) { msg.textContent = err.message; } return; }
   if (d.lay && $('#f_layout')) { $('#f_layout').value = d.lay; t.parentElement.querySelectorAll('[data-lay]').forEach(x => x.setAttribute('aria-pressed', x === t)); return; }
   if (d.nsearch) return doNaverSearch(d.nsearch);
   if (d.npick != null) return pickNaver(+d.npick);

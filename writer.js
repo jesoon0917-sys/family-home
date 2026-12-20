@@ -39,7 +39,7 @@
       let d = $('#wrDlg'); if (!d) { d = document.createElement('dialog'); d.id = 'wrDlg'; d.className = 'wr'; document.body.appendChild(d); }
       const files = []; // 새로 넣은 파일 (data-pend 번호)
       const DKEY = 'familyHome.draft';
-      d.innerHTML = `<div class="wr-top"><button type="button" class="ghost small" data-w="close">닫기</button><b>${post ? '글 고치기' : '글쓰기'}</b><div class="row" style="gap:6px"><span class="wr-saved" id="wrSaved"></span><button type="button" class="small" data-w="save">올리기</button></div></div>
+      d.innerHTML = `<div class="wr-top"><div class="wr-xw"><button type="button" class="wr-xb" data-w="close" aria-label="글쓰기 닫기">✕</button><span class="wr-ask" id="wrAsk" role="status" hidden></span></div><b>${post ? '글 고치기' : '글쓰기'}</b><div class="row" style="gap:6px"><span class="wr-saved" id="wrSaved"></span><button type="button" class="small" data-w="save">올리기</button></div></div>
         <div class="wr-bar" role="toolbar" aria-label="꾸미기">
           <button type="button" data-w="photo" title="사진">🖼️<span>사진</span></button><button type="button" data-w="video" title="동영상">🎬<span>동영상</span></button>
           <button type="button" data-w="sticker" title="스티커">😊<span>스티커</span></button><button type="button" data-w="quote" title="인용구">❝<span>인용구</span></button>
@@ -57,7 +57,7 @@
         </div>
         <div class="wr-pop" id="wrPop" hidden></div>
         <div class="wr-body">
-          <div class="wr-meta"><select id="wrBoard" aria-label="말머리">${boards.map(b => `<option${post?.board === b ? ' selected' : ''}>${esc(b)}</option>`).join('')}</select><label class="wr-pin"><input type="checkbox" id="wrPin"${post?.pin ? ' checked' : ''}> 공지로 올리기</label></div>
+          <div class="wr-meta"><select id="wrBoard" aria-label="말머리">${boards.map(b => `<option${post?.board === b ? ' selected' : ''}>${esc(b)}</option>`).join('')}</select><label class="wr-pin"><input type="checkbox" id="wrPin"${post?.pin ? ' checked' : ''}> 공지로 올리기</label><label class="wr-pin"><input type="checkbox" id="wrCalOn"${post?.cal?.date ? ' checked' : ''}> 📅 가족 캘린더에 등록</label><span class="wr-cal" id="wrCalBox"${post?.cal?.date ? '' : ' hidden'}><input type="date" id="wrCal" class="wr-in" value="${esc(post?.cal?.date || '')}" aria-label="캘린더 날짜"><input id="wrCalT" class="wr-in" maxlength="20" placeholder="시간 (선택, 예: 오후 6시)" value="${esc(post?.cal?.time || '')}" aria-label="시간"></span></div>
           <input id="wrTitle" class="wr-title" placeholder="제목" maxlength="80" value="${esc(post?.title || '')}">
           <div id="wrEd" class="wr-ed w-doc" contenteditable="true" data-ph="오늘 이야기를 들려주세요. 위의 사진, 스티커, 인용구 버튼으로 꾸밀 수 있어요."></div>
         </div>
@@ -86,17 +86,71 @@
       const showPop = (html, onClick) => { pop.hidden = false; pop.innerHTML = html + `<button type="button" class="ghost small wr-x" data-w="popclose" aria-label="닫기">✕</button>`; pop._on = onClick; const f = pop.querySelector('input'); f && f.focus(); };
       const hidePop = () => { pop.hidden = true; pop.innerHTML = ''; pop._on = null; };
 
+      const SIDE_TXT = '<div class="w-stext"><p class="w-ph">여기를 눌러 사진 옆에 이야기를 적어 주세요</p></div>';
+      const sideHtml = (m, side) => `<div class="w-side w-side-${side} w-z3"><figure class="w-sfig">${m}</figure>${SIDE_TXT}</div>`;
       function addMedia(list, kind) {
         if (!list.length) return;
         const idx = list.map(f => (files.push(f), files.length - 1));
         const tag = i => kind === 'video' ? `<video data-pend="${i}" controls playsinline src="${URL.createObjectURL(files[i])}"></video>` : `<img data-pend="${i}" alt="" src="${URL.createObjectURL(files[i])}">`;
-        if (kind === 'video' || idx.length === 1) { insert(`<figure class="w-fig">${tag(idx[0])}<figcaption>사진 설명을 적어 주세요</figcaption></figure>`); return; }
-        showPop(`<p>사진 ${idx.length}장을 어떻게 보여 줄까요?</p><div class="row"><button type="button" class="small" data-lay="collage">콜라주 (바둑판)</button><button type="button" class="small" data-lay="slide">슬라이드 (옆으로 넘기기)</button><button type="button" class="small ghost" data-lay="each">한 장씩 크게</button></div>`, b => {
+        const what = kind === 'video' ? '동영상' : '사진';
+        const one = idx.length === 1;
+        showPop(`<p>${what}${one ? '' : ' ' + idx.length + '장'}을 어떻게 넣을까요?</p><div class="wr-lays">
+          <button type="button" data-lay="l"><span class="wr-ico"><i class="m"></i><i class="t"></i></span>${one ? '사진 왼쪽 + 옆에 글' : '뉴스레터 (번갈아 옆에 글)'}</button>
+          ${one ? '<button type="button" data-lay="r"><span class="wr-ico r"><i class="m"></i><i class="t"></i></span>사진 오른쪽 + 옆에 글</button>' : ''}
+          <button type="button" data-lay="each"><span class="wr-ico c"><i class="m"></i></span>${one ? '크게 넣기' : '한 장씩 크게'}</button>
+          ${one ? '' : '<button type="button" data-lay="collage"><span class="wr-ico g"><i class="m"></i><i class="m"></i><i class="m"></i><i class="m"></i></span>콜라주 (바둑판)</button><button type="button" data-lay="slide"><span class="wr-ico s"><i class="m"></i><i class="m"></i></span>슬라이드 (옆으로 넘기기)</button>'}
+        </div><p class="wr-tip">넣은 뒤 사진을 누르면 크기와 위치를 바꿀 수 있어요.</p>`, b => {
           const lay = b.dataset.lay; if (!lay) return; hidePop();
-          if (lay === 'each') insert(idx.map(i => `<figure class="w-fig">${tag(i)}</figure>`).join(''));
+          if (lay === 'l' || lay === 'r') insert(idx.map((i, n) => sideHtml(tag(i), lay === 'r' || n % 2 ? 'r' : 'l')).join(''));
+          else if (lay === 'each') insert(idx.map(i => `<figure class="w-fig">${tag(i)}</figure>`).join(''));
           else insert(`<div class="${lay === 'slide' ? 'w-slide' : 'w-collage w-c' + Math.min(idx.length, 4)}">${idx.map(tag).join('')}</div>`);
         });
       }
+
+      // 사진 누르면: 크기·위치 바꾸기
+      const bar = document.createElement('div'); bar.className = 'wr-imgbar'; bar.hidden = true; d.appendChild(bar);
+      let selB = null;
+      const BLOCK = '.w-side,.w-fig,.w-collage,.w-slide';
+      const zOf = el => +((el.className.match(/w-z(\d)/) || [])[1] || (el.classList.contains('w-side') ? 3 : 6));
+      const setZ = (el, z) => { el.className = el.className.replace(/\s*w-z\d/g, '') + ' w-z' + z; };
+      const unsel = () => { selB?.classList.remove('wr-sel'); selB = null; bar.hidden = true; };
+      function drawBar() {
+        if (!selB) return unsel();
+        const side = selB.classList.contains('w-side'), multi = selB.matches('.w-collage,.w-slide');
+        const m = selB.querySelector('img,video'), canEdit = m && m.tagName === 'IMG' && m.dataset.pend != null && window.FamilyEditor;
+        const z = zOf(selB), lbl = side ? ['', '25%', '33%', '40%', '50%', '60%', '70%'] : ['', '35%', '50%', '65%', '80%', '90%', '100%'];
+        bar.hidden = false;
+        bar.innerHTML = `<div class="wr-ib-row"><span class="wr-ib-l">크기</span><button type="button" data-z="-1" aria-label="작게">－</button><input type="range" min="1" max="6" step="1" value="${z}" data-zr aria-label="사진 크기"><button type="button" data-z="1" aria-label="크게">＋</button><span class="wr-ib-v">${lbl[z]}</span></div>
+          <div class="wr-ib-row">${multi ? '' : `<button type="button" data-pos="l" class="${side && selB.classList.contains('w-side-l') ? 'on' : ''}">◧ 왼쪽 + 글</button><button type="button" data-pos="r" class="${side && selB.classList.contains('w-side-r') ? 'on' : ''}">◨ 오른쪽 + 글</button><button type="button" data-pos="c" class="${side ? '' : 'on'}">▣ 가운데</button>`}${canEdit ? '<button type="button" data-ib="edit">✨ 편집</button>' : ''}<button type="button" data-ib="del">🗑</button><button type="button" data-ib="done">완료</button></div>`;
+      }
+      ed.addEventListener('click', e => {
+        const t = e.target, blk = t.closest(BLOCK);
+        if (blk && ed.contains(blk) && (t.matches('img,video') || t === blk || t.closest('.w-sfig'))) { if (selB !== blk) { selB?.classList.remove('wr-sel'); selB = blk; blk.classList.add('wr-sel'); } drawBar(); return; }
+        unsel();
+      });
+      ed.addEventListener('keydown', () => { if (selB) unsel(); });
+      // 안내 글자는 누르면 지워지고 바로 쓰기
+      ed.addEventListener('click', e => { const ph = e.target.closest('.w-ph'); if (!ph) return; ph.classList.remove('w-ph'); if (!ph.className) ph.removeAttribute('class'); ph.innerHTML = '<br>'; const r = document.createRange(); r.setStart(ph, 0); r.collapse(true); const sl = getSelection(); sl.removeAllRanges(); sl.addRange(r); keep(); });
+      bar.addEventListener('input', e => { if (e.target.dataset.zr != null && selB) { setZ(selB, +e.target.value); drawBar(); autosave(); } });
+      bar.addEventListener('click', async e => {
+        const b = e.target.closest('button'); if (!b || !selB) return;
+        if (b.dataset.z) { setZ(selB, Math.max(1, Math.min(6, zOf(selB) + +b.dataset.z))); }
+        else if (b.dataset.pos) {
+          const pos = b.dataset.pos, m = selB.querySelector('img,video'); if (!m) return;
+          if (selB.classList.contains('w-side')) {
+            if (pos === 'c') { const txt = selB.querySelector('.w-stext'); const fig = document.createElement('figure'); fig.className = 'w-fig'; fig.appendChild(m); const frag = document.createDocumentFragment(); [...(txt?.childNodes || [])].forEach(n => frag.appendChild(n)); selB.replaceWith(fig, frag); selB = fig; fig.classList.add('wr-sel'); }
+            else { selB.classList.remove('w-side-l', 'w-side-r'); selB.classList.add('w-side-' + pos); }
+          } else if (pos !== 'c') {
+            const cap = selB.querySelector('figcaption')?.textContent.trim();
+            const w = document.createElement('div'); w.innerHTML = sideHtml('', pos); const nb = w.firstChild;
+            nb.querySelector('.w-sfig').appendChild(m); if (cap && cap !== '사진 설명을 적어 주세요') nb.querySelector('.w-stext').innerHTML = `<p>${esc(cap)}</p>`;
+            selB.replaceWith(nb); selB = nb; nb.classList.add('wr-sel');
+          }
+        } else if (b.dataset.ib === 'del') { const x = selB; unsel(); x.remove(); autosave(); return; }
+        else if (b.dataset.ib === 'done') return unsel();
+        else if (b.dataset.ib === 'edit') { const m = selB.querySelector('img[data-pend]'); const i = +m.dataset.pend; const nf = await FamilyEditor.photo(files[i]); if (nf) { files[i] = nf; m.src = URL.createObjectURL(nf); } }
+        drawBar(); autosave();
+      });
       $('#wrFileP', d).onchange = async e => {
         let list = [...e.target.files]; e.target.value = '';
         if (window.FamilyEditor && list.length === 1) { const ok = await new Promise(r => showPop(`<p>사진을 편집할까요?</p><div class="row"><button type="button" class="small" data-yes="1">편집하기</button><button type="button" class="small ghost" data-yes="0">그대로 넣기</button></div>`, b => b.dataset.yes != null && r(b.dataset.yes === '1'))); hidePop(); if (ok) { const nf = await FamilyEditor.photo(list[0]); if (nf) list = [nf]; } }
@@ -108,8 +162,9 @@
         addMedia([f], 'video');
       };
 
-      d.addEventListener('change', e => { if (e.target.dataset.wf === 'size') { const v = e.target.value; e.target.value = ''; if (v === 'h2' || v === 'h3') cmd('formatBlock', v); else if (v === 'small') cmd('fontSize', '2'); else if (v === 'big') cmd('fontSize', '5'); else cmd('formatBlock', 'p'); } });
-      d.addEventListener('click', async e => {
+      d.onchange = e => {
+        if (e.target.id === 'wrCalOn') { $('#wrCalBox', d).hidden = !e.target.checked; if (e.target.checked && !$('#wrCal', d).value) { const n = new Date(); $('#wrCal', d).value = n.getFullYear() + '-' + String(n.getMonth() + 1).padStart(2, '0') + '-' + String(n.getDate()).padStart(2, '0'); } return; } if (e.target.dataset.wf === 'size') { const v = e.target.value; e.target.value = ''; if (v === 'h2' || v === 'h3') cmd('formatBlock', v); else if (v === 'small') cmd('fontSize', '2'); else if (v === 'big') cmd('fontSize', '5'); else cmd('formatBlock', 'p'); } };
+      d.onclick = async e => {
         const b = e.target.closest('button'); if (!b || !d.contains(b)) return;
         if (pop._on && pop.contains(b) && !b.dataset.w) return pop._on(b);
         const w = b.dataset.w, c = b.dataset.cmd;
@@ -117,14 +172,22 @@
         if (w === 'popclose') return hidePop();
         if (w === 'restore') { const dr = pop._draft; $('#wrTitle').value = dr.title || ''; ed.innerHTML = sanitize(dr.html || ''); if (dr.board) $('#wrBoard').value = dr.board; return hidePop(); }
         if (w === 'drop') { localStorage.removeItem(DKEY); return hidePop(); }
-        if (w === 'close') { if ((ed.textContent.trim() || files.length) && !post) { showPop('<p>닫을까요? 쓰던 글은 임시저장돼 있어요 (사진 제외).</p><div class="row"><button type="button" class="small" data-closeyes="1">닫기</button></div>', bb => { if (bb.dataset.closeyes) finish(null); }); return; } return finish(null); }
+        if (w === 'close') {
+          const ask = $('#wrAsk', d);
+          if (!b._armed) { b._armed = true; b.classList.add('armed'); ask.hidden = false; ask.className = 'wr-ask'; ask.textContent = post ? '고치기를 취소할까요? ✕를 한 번 더 누르면 닫혀요' : '글 작성을 취소할까요? ✕를 한 번 더 누르면 닫혀요'; clearTimeout(b._t); b._t = setTimeout(() => { b._armed = false; b.classList.remove('armed'); ask.hidden = true; }, 4000); return; }
+          clearTimeout(b._t); ask.className = 'wr-ask warn'; ask.textContent = post ? '⚠️ 글 고치기를 취소합니다' : '⚠️ 글 작성을 취소합니다' + (ed.textContent.trim() ? ' (글은 임시저장돼 있어요)' : '');
+          setTimeout(() => finish(null), 1100); return;
+        }
         if (w === 'save') {
+          unsel();
           const title = $('#wrTitle').value.trim(); if (!title) { showPop('<p>제목을 적어 주세요.</p>', () => {}); $('#wrTitle').focus(); return; }
           ed.querySelectorAll('img[data-pend],video[data-pend]').forEach(el => el.removeAttribute('src'));
           ed.querySelectorAll('img[data-path],video[data-path]').forEach(el => el.removeAttribute('src'));
+          ed.querySelectorAll('.w-ph').forEach(el => { el.innerHTML = '<br>'; el.classList.remove('w-ph'); });
           const html = sanitize(ed.innerHTML);
           if (!post) localStorage.removeItem(DKEY);
-          return finish({ title, board: $('#wrBoard').value, pin: $('#wrPin').checked, html, files });
+          const cal = $('#wrCalOn').checked && $('#wrCal').value ? { date: $('#wrCal').value, time: $('#wrCalT').value.trim() } : null;
+          return finish({ title, board: $('#wrBoard').value, pin: $('#wrPin').checked, cal, html, files });
         }
         if (w === 'photo') return $('#wrFileP', d).click();
         if (w === 'video') return $('#wrFileV', d).click();
@@ -143,10 +206,10 @@
         });
         if (w === 'color') return showPop(`<div class="row">${COLORS.map(c2 => `<button type="button" class="wr-sw" data-col="${c2}" style="background:${c2}" aria-label="글자색"></button>`).join('')}</div>`, bb => { if (bb.dataset.col) { hidePop(); cmd('foreColor', bb.dataset.col); } });
         if (w === 'hilite') return showPop(`<div class="row">${HILITES.map(c2 => `<button type="button" class="wr-sw" data-hl="${c2}" style="background:${c2 === 'transparent' ? 'linear-gradient(135deg,#fff 45%,#c0506e 50%,#fff 55%)' : c2}" aria-label="형광펜 색"></button>`).join('')}</div>`, bb => { if (bb.dataset.hl) { hidePop(); cmd('hiliteColor', bb.dataset.hl); } });
-      });
+      };
       const insertInline = html => { restore(); document.execCommand('insertHTML', false, html); keep(); autosave(); };
-      function finish(v) { document.removeEventListener('selectionchange', keep); d.close(); resolve(v); }
-      d.addEventListener('cancel', e => { e.preventDefault(); finish(null); }, { once: true });
+      function finish(v) { if (!d.open) return; document.removeEventListener('selectionchange', keep); d.close(); resolve(v); }
+      d.oncancel = e => { e.preventDefault(); d.querySelector('[data-w="close"]')?.click(); };
       setTimeout(() => (post ? ed : $('#wrTitle')).focus(), 50);
     });
   }
