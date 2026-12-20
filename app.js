@@ -20,8 +20,8 @@ function makeDemoClient() {
   const uid = () => Math.random().toString(36).slice(2, 10);
   const now = Date.now(), iso = d => new Date(now - d * 864e5).toISOString();
   const dd = d => { const x = new Date(now - d * 864e5); return x.getFullYear() + '-' + String(x.getMonth()+1).padStart(2,'0') + '-' + String(x.getDate()).padStart(2,'0'); };
-  const FAM = [['박옥경','할머니','A'],['장순조','아빠','O'],['장미','고모','A'],['정진성','고모부'],['장순제','삼촌','O'],['장민지','큰조카'],['장현지','작은조카'],['태양이','할머니 강아지'],['똘이','아빠 강아지'],['다운이','고모 강아지']]; // 미리보기용 가족 (기록 내용은 모두 예시)
-  const M = FAM.map(([n, r, bl = ''], i) => ({ id: 'm' + i, name: n, relation: r, sort_order: (i + 1) * 10, birth: null, blood: bl, allergy: '', conditions: '', meds: '', doctor: '', contact: '', notice: '', created_at: iso(30 - i) }));
+  const FAM = [['박옥경','할머니','A','1950-03-20'],['장순조','아빠','O','1969-12-12'],['장미','고모','A','1973-07-17'],['정진성','고모부'],['장순제','삼촌','O','1985-09-17'],['장민지','큰조카'],['장현지','작은조카'],['태양이','할머니 강아지'],['똘이','아빠 강아지'],['다운이','고모 강아지']]; // 미리보기용 가족 (기록 내용은 모두 예시)
+  const M = FAM.map(([n, r, bl = '', bd = null], i) => ({ id: 'm' + i, name: n, relation: r, sort_order: (i + 1) * 10, birth: bd, blood: bl, allergy: '', conditions: '', meds: '', doctor: '', contact: '', notice: '', created_at: iso(30 - i) }));
   const P = (kind, title, d, member_id, data, author) => ({ id: uid(), kind, title, date: dd(d), member_id, data, media: [], author_name: author, created_at: iso(d) });
   const pl = P('place', '해운대 돼지국밥', 5, null, { ptype: '맛집', area: '부산 해운대구', desc: '수육 백반 추천 (예시)', link: '' }, '장민지');
   const db = { members: M, profiles: [{ id: 'demo', name: '장미' }], ratings: [
