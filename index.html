@@ -207,6 +207,16 @@ hr.dv.line{border:0;height:1px;background:linear-gradient(90deg,transparent,var(
 .lp b{display:block;height:20px;border-radius:5px;background:repeating-linear-gradient(180deg,#d9c3cc 0 3px,transparent 3px 7px)}
 .lp.nl{grid-template-columns:1fr 1fr}
 .lp.bl{grid-template-columns:1fr}.lp.bl i{height:22px}.lp.bl b{height:10px}
+/* 보험 청구 */
+.claimdlg{border:0;border-radius:26px;padding:20px;max-width:560px;width:calc(100% - 24px);max-height:92dvh;overflow:auto;background:var(--card);color:var(--ink);box-shadow:0 20px 50px rgba(62,26,47,.25)}
+.claimdlg::backdrop{background:rgba(62,26,47,.35)}
+.claimdlg textarea{width:100%;font-size:13.5px;line-height:1.6;background:var(--soft);border-radius:14px;border:0;padding:12px}
+.clist{display:flex;flex-direction:column;gap:6px;max-height:200px;overflow:auto}
+.crow2{display:flex;flex-direction:row;gap:10px;align-items:flex-start;background:var(--soft);border-radius:14px;padding:10px 12px;font-size:14px}
+.crow2 input{margin-top:3px;width:18px;height:18px;accent-color:var(--plum)}
+.crow2 small{display:block;color:var(--sub);font-size:12px}
+.inslist{list-style:none;padding:0;margin:0 0 8px;display:flex;flex-direction:column;gap:8px}
+.inslist li{display:flex;justify-content:space-between;gap:8px;align-items:center;flex-wrap:wrap}
 /* 날씨 */
 .wx{display:inline-flex;align-items:center;gap:4px;font-size:12.5px;color:#5a6fa8;background:#eef2fb;border-radius:99px;padding:2px 10px;width:fit-content}
 /* 가족 지도 */
