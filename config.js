@@ -8,5 +8,8 @@ window.FAMILY_CONFIG = {
   DRIVE_FOLDER_ID: '1N8ZX8dpiLtuph5BSt2AMHF8Ohs560cZv',
   // 사이트에서 바로 올리는 동영상 한 개 최대 크기(MB). Supabase 무료 플랜은 50이 한도예요.
   // Supabase Pro로 올리고 media 버킷 한도를 500MB로 바꾸면 500으로 고치세요. 드라이브에는 500MB도 바로 올릴 수 있어요.
-  MAX_VIDEO_MB: 50
+  MAX_VIDEO_MB: 50,
+  // 첫 화면 슬라이드 배너 사진 (banner 폴더에 넣은 파일). 비워 두면 연한 분홍 예시 슬라이드가 나와요.
+  // 예: { src: 'banner/01.jpg', caption: '할머니 생신' }
+  BANNER_PHOTOS: []
 };

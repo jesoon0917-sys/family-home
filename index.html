@@ -138,6 +138,23 @@ table.hist th{font-size:13px;color:var(--sub);background:var(--soft)}
 .memtitle{margin:22px 0 10px;display:flex;align-items:baseline;gap:8px}
 .memtitle span{font-size:14px;color:var(--sub)}
 footer{padding-block:12px 20px;color:var(--sub);font-size:13px}
+/* 슬라이드 배너 */
+.banner{position:relative;height:clamp(220px,52vw,380px);border-radius:28px;overflow:hidden;margin:0 0 18px;box-shadow:0 14px 34px rgba(109,51,85,.16);background:#f6d6dd;isolation:isolate}
+.bn-slide{position:absolute;inset:0;margin:0;opacity:0;transition:opacity 1.6s ease}
+.bn-slide.on{opacity:1;z-index:1}
+.bn-slide img,.bn-ph{width:100%;height:100%;object-fit:cover;display:block;transform:scale(1.02)}
+.bn-slide.on img,.bn-slide.on .bn-ph{animation:bnZoom 7s ease-out forwards}
+@keyframes bnZoom{from{transform:scale(1.02)}to{transform:scale(1.12)}}
+.bn-slide figcaption{position:absolute;left:22px;right:22px;bottom:40px;color:#fff;font-family:"Gowun Batang",serif;font-size:clamp(20px,4.6vw,30px);text-shadow:0 2px 14px rgba(62,26,47,.6),0 1px 3px rgba(62,26,47,.4);opacity:0;transform:translateY(10px);transition:opacity 1s .5s,transform 1s .5s}
+.bn-slide.on figcaption{opacity:1;transform:none}
+.bn-glow{position:absolute;inset:0;z-index:2;pointer-events:none;background:linear-gradient(180deg,rgba(255,240,244,.18),rgba(255,255,255,0) 40%,rgba(109,51,85,.32)),radial-gradient(circle at 85% 12%,rgba(255,255,255,.55),transparent 38%)}
+.bn-sparkles{position:absolute;inset:0;z-index:3;pointer-events:none}
+.bn-sparkles i{position:absolute;color:#fff;font-style:normal;opacity:0;text-shadow:0 0 8px rgba(255,255,255,.9),0 0 14px rgba(231,169,184,.9);animation:bnTwinkle 4.2s ease-in-out infinite}
+@keyframes bnTwinkle{0%,100%{opacity:0;transform:translateY(6px) scale(.6)}45%{opacity:.95;transform:translateY(-6px) scale(1)}70%{opacity:.4}}
+.bn-dots{position:absolute;z-index:4;left:0;right:0;bottom:14px;display:flex;justify-content:center;gap:7px}
+.bn-dots button{width:8px;height:8px;min-height:0;padding:0;border-radius:99px;background:rgba(255,255,255,.6);transition:width .4s,background .4s}
+.bn-dots button.on{width:24px;background:#fff}
+@media(prefers-reduced-motion:reduce){.bn-slide.on img,.bn-slide.on .bn-ph,.bn-sparkles i{animation:none}.bn-sparkles i{opacity:.6}.bn-slide{transition:opacity .3s}}
 @media(prefers-reduced-motion:no-preference){.tile,.card{transition:transform .15s}.tile:hover,.card:hover{transform:translateY(-2px)}}
 </style>
 </head>
@@ -165,6 +182,7 @@ footer{padding-block:12px 20px;color:var(--sub);font-size:13px}
  <div id="status" class="status" role="status"></div>
 
  <section id="v-home">
+  <div id="banner" class="banner" aria-label="가족 사진 슬라이드"></div>
   <div id="notices"></div>
   <div id="sosMembers" class="fam" aria-label="가족"></div>
   <div class="sos">
@@ -234,6 +252,7 @@ footer{padding-block:12px 20px;color:var(--sub);font-size:13px}
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
 <script src="config.js"></script>
+<script src="banner.js"></script>
 <script src="app.js"></script>
 </body>
 </html>
