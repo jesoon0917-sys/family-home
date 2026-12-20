@@ -1,0 +1,235 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>우리 가족 홈</title>
+<meta name="claude:search" content="가족끼리만 쓰는 공유 홈페이지 미리보기입니다. 가족 얼굴 동그라미, 자두색 응급 카드, 사진·병원 기록·맛집·우리 기록 타일과 최근 소식이 있고, 아래에 떠 있는 메뉴로 이동합니다. 연한 장밋빛의 부드러운 모바일 앱 같은 모양입니다.">
+<meta name="description" content="가족끼리만 쓰는 공유 홈페이지입니다. 사진과 동영상을 올리고, 병원 다녀온 기록을 남기고, 가족 구성원별 응급 의료 카드를 의사에게 바로 보여줄 수 있습니다. 맛집과 볼거리, 다녀온 곳과 일상 기록도 함께 모읍니다. 노란 바탕의 따뜻한 가족 앨범 겸 건강 수첩 같은 모양입니다.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Gowun+Batang:wght@400;700&family=Noto+Sans+KR:wght@300;400;500;700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;
+--bg:light-dark(#fbf1ef,#1d1117);--ink:light-dark(#3e1a2f,#f6e4ec);--sub:light-dark(#8f6676,#c9a6b4);
+--plum:light-dark(#6d3355,#8e4a72);--pink:light-dark(#e7a9b8,#c9798d);--nav:light-dark(#3e1a2f,#2c1a23);
+--card:light-dark(#ffffff,#2a1a22);--line:light-dark(#f0dcdc,#3d2833);--soft:light-dark(#fbe3e3,#3a2330);
+--red:light-dark(#b3263a,#ff8a9a);--redbg:light-dark(#fdecef,#3a1a22);--blue:light-dark(#5b2a45,#f3b6cc);
+--shadow:0 10px 24px light-dark(rgba(91,42,69,.08),rgba(0,0,0,.35))}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font:16px/1.6 "Noto Sans KR",system-ui,sans-serif;overflow-x:clip;padding-bottom:110px}
+h1,h2,h3{font-family:"Gowun Batang","Noto Sans KR",serif;font-weight:700;line-height:1.2;margin:0}
+h1{font-size:clamp(28px,6vw,40px)}h2{font-size:clamp(21px,4vw,26px)}h3{font-size:18px}
+img,video{max-width:100%;display:block}
+a{color:var(--blue)}
+.wrap{max-width:1040px;margin:0 auto;padding:0 max(20px,4vw)}
+header{padding-block:28px 6px}
+.top{display:flex;align-items:flex-start;justify-content:space-between;gap:12px}
+.top p{margin:0 0 4px;font-size:14px;color:var(--sub)}
+nav#nav{position:fixed;left:50%;transform:translateX(-50%);bottom:max(16px,env(safe-area-inset-bottom));width:min(520px,calc(100vw - 32px));background:var(--nav);border-radius:999px;padding:8px;display:flex;justify-content:space-between;align-items:center;box-shadow:0 14px 30px rgba(62,26,47,.3);z-index:5}
+nav#nav[hidden]{display:none}
+nav#nav a,nav#nav button{flex:1;min-height:52px;border-radius:999px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;color:#f3dbe4;text-decoration:none;font-size:11px;font-weight:500;background:transparent;padding:4px}
+nav#nav a[aria-current=page]{background:#fbf1ef;color:#3e1a2f}
+nav#nav button.plus{flex:none;width:56px;background:var(--pink);color:#3e1a2f}
+nav svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+button,.btn{font:inherit;font-weight:700;border:0;border-radius:999px;padding:10px 20px;min-height:44px;cursor:pointer;background:var(--ink);color:var(--bg)}
+a.btn{text-decoration:none;display:inline-flex;align-items:center}
+button.ghost{background:var(--card);color:var(--ink);border:1px solid var(--line)}
+button.red{background:var(--plum);color:#fff}
+button.small{min-height:36px;padding:6px 14px;font-size:14px}
+button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible{outline:3px solid var(--pink);outline-offset:2px}
+main{padding-block:16px 40px}
+section[hidden]{display:none}
+.head{display:flex;align-items:end;justify-content:space-between;gap:12px;flex-wrap:wrap;margin-bottom:16px}
+.head p{margin:6px 0 0;color:var(--sub);font-size:15px}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,280px),1fr));gap:14px}
+.card{background:var(--card);border-radius:24px;overflow:hidden;display:flex;flex-direction:column;box-shadow:var(--shadow)}
+.card .body{padding:16px 18px 18px;display:flex;flex-direction:column;gap:6px;flex:1}
+.meta{font-size:13px;color:var(--sub)}
+.tag{display:inline-block;font-size:12px;font-weight:700;padding:3px 10px;border-radius:999px;background:var(--soft);color:var(--ink)}
+.tag.h{background:var(--plum);color:#fff}
+.thumbs{display:grid;grid-template-columns:repeat(auto-fill,minmax(90px,1fr));gap:6px}
+.thumbs img,.thumbs video{width:100%;aspect-ratio:1;object-fit:cover;cursor:zoom-in;background:var(--line);border-radius:12px}
+.cover{width:100%;aspect-ratio:4/3;object-fit:cover;background:var(--line);cursor:zoom-in}
+.album{columns:3 220px;column-gap:10px}
+.album figure{break-inside:avoid;margin:0 0 10px;border-radius:18px;overflow:hidden;background:var(--card);box-shadow:var(--shadow)}
+.album img,.album video{width:100%;cursor:zoom-in}
+.album figcaption{padding:8px 12px;font-size:13px;color:var(--sub)}
+.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.chips button{background:var(--card);color:var(--ink);border:1px solid var(--line);font-weight:500}
+.chips button[aria-pressed=true]{background:var(--plum);color:#fff;border-color:var(--plum)}
+.empty{background:var(--card);border-radius:24px;padding:32px 20px;text-align:center;color:var(--sub);box-shadow:var(--shadow)}
+.empty h3{color:var(--ink);margin-bottom:8px}
+.fam{display:flex;gap:14px;overflow-x:auto;padding:6px 2px 10px;scrollbar-width:none}
+.fam button{flex:none;background:none;color:var(--ink);padding:0;display:flex;flex-direction:column;align-items:center;gap:6px;font-weight:500;font-size:13px;border-radius:12px}
+.fam .av{width:60px;height:60px;border-radius:50%;border:3px solid var(--card);box-shadow:0 6px 16px rgba(91,42,69,.14);display:grid;place-items:center;font-family:"Gowun Batang",serif;font-size:22px;color:#3e1a2f}
+.sos{background:var(--plum);color:#fff;border-radius:28px;padding:20px 22px;display:flex;flex-direction:column;gap:12px;box-shadow:0 18px 36px rgba(91,42,69,.25);margin-top:10px}
+.sos h2{color:#fff;font-size:21px}
+.sos p{margin:0;color:#f6e4ec;font-size:14px}
+.sos .pill{font-size:13px;background:rgba(255,255,255,.16);padding:4px 12px;border-radius:999px}
+.sos button{background:#fff;color:#5b2a45}
+.tiles{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin-top:16px}
+@media(min-width:760px){.tiles{grid-template-columns:repeat(4,minmax(0,1fr))}}
+.tile{background:var(--card);border-radius:24px;padding:16px;min-height:112px;text-decoration:none;color:var(--ink);display:flex;flex-direction:column;justify-content:space-between;gap:10px;box-shadow:var(--shadow)}
+.tile .ic{width:40px;height:40px;border-radius:14px;display:grid;place-items:center}
+.tile svg{width:20px;height:20px;fill:none;stroke:#5b2a45;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
+.tile b{font-weight:500;font-size:16px;display:block}
+.feed{display:flex;flex-direction:column;gap:10px}
+.item{display:grid;grid-template-columns:64px minmax(0,1fr);gap:14px;background:var(--card);border-radius:20px;padding:10px;align-items:center;box-shadow:var(--shadow)}
+.item img,.item .ph{width:64px;height:64px;border-radius:14px;object-fit:cover;background:var(--soft)}
+.item .ph{display:grid;place-items:center;font-family:"Gowun Batang",serif;font-size:16px;color:var(--ink)}
+.item h3{font-size:16px;font-family:"Noto Sans KR",sans-serif;font-weight:500}
+.item p{margin:2px 0 0}
+.ecard{background:var(--card);border-radius:28px;padding:clamp(20px,3vw,32px);display:flex;flex-direction:column;gap:18px;box-shadow:var(--shadow);border-top:8px solid var(--plum)}
+.ecard .name{display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap;align-items:end}
+.ecard dl{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,240px),1fr));gap:14px 24px;margin:0}
+.ecard dt{font-size:13px;color:var(--sub);font-weight:700}
+.ecard dd{margin:2px 0 0;font-size:19px;font-weight:500;white-space:pre-wrap}
+.ecard dd.alert{color:var(--red);font-weight:700}
+.blank{color:var(--sub);font-weight:400;font-size:15px}
+.hist{border-top:1px solid var(--line);padding-top:14px}
+.hist li{margin-bottom:6px}
+.note{background:var(--redbg);border-radius:16px;padding:12px 16px;font-size:15px}
+dialog{border:0;border-radius:28px;padding:0;width:min(600px,calc(100vw - 24px));max-height:calc(100dvh - 24px);background:var(--bg);color:var(--ink)}
+dialog::backdrop{background:rgba(40,15,28,.5)}
+dialog form{padding:24px;display:flex;flex-direction:column;gap:14px}
+label{display:flex;flex-direction:column;gap:4px;font-weight:500;font-size:15px}
+input,select,textarea{font:inherit;font-size:16px;padding:10px 14px;border:1px solid var(--line);border-radius:14px;background:var(--card);color:var(--ink);min-height:46px;width:100%}
+textarea{min-height:88px;resize:vertical}
+.kinds{display:grid;grid-template-columns:repeat(auto-fit,minmax(110px,1fr));gap:8px}
+.kinds button{background:var(--card);color:var(--ink);border:1px solid var(--line)}
+.kinds button[aria-pressed=true]{background:var(--plum);color:#fff;border-color:var(--plum)}
+.err{color:var(--red);font-weight:700;min-height:1em}
+.status{background:var(--redbg);color:var(--red);padding:10px 16px;border-radius:16px;margin-bottom:16px;font-weight:500}
+.status:empty{display:none}
+.demo{background:var(--soft);color:var(--ink);text-align:center;font-size:13px;padding:8px 16px}
+#viewer{width:min(1100px,calc(100vw - 16px));background:#000}
+#viewer .vbox{display:grid;place-items:center;max-height:85dvh}
+#viewer img,#viewer video{max-height:85dvh;object-fit:contain}
+#viewer .vbar{display:flex;justify-content:space-between;padding:8px}
+.stars{color:#c98a3c;letter-spacing:1px}
+.prog{font-size:14px;color:var(--sub)}
+.notice{background:var(--card);border-radius:22px;padding:14px 18px;box-shadow:var(--shadow);display:flex;flex-direction:column;gap:8px;margin-bottom:14px;border-left:0}
+.notice .nrow{display:flex;gap:10px;align-items:flex-start}
+.notice .nrow+.nrow{border-top:1px solid var(--line);padding-top:8px}
+.notice b{font-weight:700}
+.notice p{margin:2px 0 0;font-size:14px;color:var(--sub);white-space:pre-wrap}
+.tabs button{background:transparent;color:var(--sub);font-weight:700;border-radius:999px;padding:8px 16px}
+.tabs button[aria-selected=true]{background:var(--ink);color:var(--bg)}
+.rate{display:flex;flex-direction:column;gap:6px;background:var(--bg);border-radius:16px;padding:10px 12px}
+.rate .mine{display:flex;gap:2px;align-items:center;flex-wrap:wrap}
+.rate .mine button{background:none;color:#d9b48a;font-size:24px;padding:0 3px;min-height:40px;min-width:36px;border-radius:8px}
+.rate .mine button.on{color:#c98a3c}
+.rate .who{font-size:13px;color:var(--sub)}
+.naver{display:inline-flex;align-items:center;gap:6px;background:#03c75a;color:#fff;text-decoration:none;font-weight:700;font-size:14px;padding:8px 14px;border-radius:999px;min-height:40px;align-self:flex-start}
+.by{font-size:13px;font-weight:700;color:var(--plum)}
+table.hist{width:100%;border-collapse:collapse;background:var(--card);border-radius:18px;overflow:hidden;box-shadow:var(--shadow);font-size:15px}
+table.hist th,table.hist td{text-align:left;padding:10px 12px;border-bottom:1px solid var(--line);vertical-align:top}
+table.hist th{font-size:13px;color:var(--sub);background:var(--soft)}
+.scroll{overflow-x:auto}
+.who{display:grid;grid-template-columns:repeat(auto-fill,minmax(140px,1fr));gap:10px;margin-top:16px}
+.who button{background:var(--soft);color:var(--ink);border-radius:20px;min-height:84px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;font-size:19px}
+.who button small{font-size:13px;font-weight:500;color:var(--sub)}
+.memtitle{margin:22px 0 10px;display:flex;align-items:baseline;gap:8px}
+.memtitle span{font-size:14px;color:var(--sub)}
+footer{padding-block:12px 20px;color:var(--sub);font-size:13px}
+@media(prefers-reduced-motion:no-preference){.tile,.card{transition:transform .15s}.tile:hover,.card:hover{transform:translateY(-2px)}}
+</style>
+</head>
+<body>
+<header class="wrap">
+  <div class="top">
+   <div><p><span id="greet">반가워요</span> <button type="button" id="switchMe" class="ghost small" hidden style="min-height:30px;padding:2px 10px;font-size:12px">바꾸기</button></p><h1>오늘 우리 가족은</h1></div>
+  </div>
+</header>
+<nav id="nav" aria-label="메뉴" hidden>
+  <a href="#home"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11 12 4l9 7v9H3z"/></svg>홈</a><a href="#album"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="3"/><circle cx="9" cy="11" r="2"/><path d="m21 17-5-5-8 7"/></svg>사진</a><button id="addBtn" type="button" class="plus" aria-label="올리기"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg></button><a href="#health"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21s-7-4.5-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 11c0 5.5-7 10-7 10z"/></svg>건강</a><a href="#family"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="8" r="3"/><path d="M3 20c0-3.5 2.7-6 6-6s6 2.5 6 6M16 4a3 3 0 0 1 0 6M21 20c0-3-1.6-5.2-4-5.8"/></svg>가족</a>
+</nav>
+
+<section id="login" class="wrap" hidden style="padding-block:24px 64px">
+ <div class="ecard" style="max-width:560px;margin:0 auto">
+  <div id="stepWho">
+   <h2>누구세요?</h2>
+   <p class="meta" style="font-size:15px">한 번 고르면 이 휴대폰에서는 계속 기억해요.</p>
+   <div id="whoList" class="who"></div>
+   <p id="whoMsg" class="err" role="alert" style="margin:0"></p>
+  </div>
+ </div>
+</section>
+<main class="wrap" id="app" hidden>
+ <div id="status" class="status" role="status"></div>
+
+ <section id="v-home">
+  <div id="notices"></div>
+  <div id="sosMembers" class="fam" aria-label="가족"></div>
+  <div class="sos">
+   <div class="row" style="justify-content:space-between"><h2>응급 카드</h2><span class="pill">위급하면 먼저 119</span></div>
+   <p>혈액형, 알레르기, 먹는 약을 한 화면에. 의사 선생님께 그대로 보여 드리세요.</p>
+   <div><button type="button" id="openEm">가족 카드 열기</button></div>
+  </div>
+  <div id="tiles" class="tiles"></div>
+  <div class="head" style="margin-top:28px"><div><h2>최근 소식</h2></div></div>
+  <div id="feed" class="feed"></div>
+ </section>
+
+ <section id="v-album" hidden>
+  <div class="head"><div><h2>사진·영상</h2><p>가족 사진과 영상은 구글 드라이브 공유 폴더에 모여요. 링크만 있으면 누구나 볼 수 있어요.</p></div><div class="row"><a class="btn" id="driveOpen" href="#" target="_blank" rel="noopener">드라이브에서 열기·올리기</a></div></div>
+  <iframe id="driveFrame" title="가족 사진·영상 폴더" loading="lazy" style="width:100%;height:min(75vh,760px);border:1px solid var(--line);border-radius:16px;background:var(--card)"></iframe>
+  <p class="meta">올리려면 "드라이브에서 열기·올리기"를 눌러 폴더에 사진을 넣으세요. 올리기는 폴더에 초대된 가족만 할 수 있어요.</p>
+  <h3 style="margin-top:28px">기록에 붙인 사진</h3>
+  <div id="album" class="album" style="margin-top:12px"></div>
+ </section>
+
+ <section id="v-health" hidden>
+  <div class="head"><div><h2>건강</h2><p>진료 기록, 과거 병력, 보험을 가족별로 모아 둬요.</p></div><button type="button" id="healthAdd">+ 추가</button></div>
+  <div id="healthTabs" class="row tabs" role="tablist" style="margin-bottom:12px"></div>
+  <div id="healthFilter" class="row chips" style="margin-bottom:16px"></div>
+  <div id="healthList"></div>
+ </section>
+
+ <section id="v-emergency" hidden>
+  <div class="head"><div><h2>응급 카드</h2><p>의사에게 이 화면을 그대로 보여주거나, 복사해서 문자로 보내세요.</p></div></div>
+  <div id="emFilter" class="row chips" style="margin-bottom:16px"></div>
+  <div id="emCard"></div>
+ </section>
+
+ <section id="v-places" hidden>
+  <div class="head"><div><h2>맛집·볼거리</h2><p>누구나 추천하고, 가족마다 별점을 남겨요. 이름을 누르면 네이버지도로 바로 열려요.</p></div><button type="button" data-add="place">+ 장소 추천</button></div>
+  <div id="placeFilter" class="row chips" style="margin-bottom:16px"></div>
+  <div id="placeList" class="grid"></div>
+ </section>
+
+ <section id="v-diary" hidden>
+  <div class="head"><div><h2>우리 기록</h2><p>언제 어디서 뭘 했는지 일기처럼 남겨요.</p></div><button type="button" data-add="diary">+ 기록 남기기</button></div>
+  <div id="diaryList" class="feed"></div>
+ </section>
+
+ <section id="v-family" hidden>
+  <div class="head"><div><h2>가족</h2><p>가족을 등록하면 병원 기록과 응급 카드에 이름이 나와요.</p></div><button type="button" id="addMember">+ 가족 추가</button></div>
+  <div id="memberList" class="grid"></div>
+ </section>
+</main>
+
+<footer><div class="wrap">이 주소를 아는 사람은 누구나 들어올 수 있어요. 건강 정보가 들어 있으니 주소를 가족 밖에 알려 주지 마세요.</div></footer>
+
+<dialog id="dlg">
+ <form id="form" novalidate>
+  <div class="row" style="justify-content:space-between"><h2 id="dlgTitle">올리기</h2><button type="button" class="ghost small" id="dlgClose">닫기</button></div>
+  <div id="kindPick" class="kinds"></div>
+  <div id="fields" style="display:flex;flex-direction:column;gap:14px"></div>
+  <div id="formErr" class="err" role="alert"></div>
+  <div class="row" style="justify-content:flex-end"><button type="button" class="ghost" id="dlgCancel">취소</button><button type="submit" id="saveBtn">저장</button></div>
+ </form>
+</dialog>
+
+<dialog id="viewer">
+ <div class="vbar"><button type="button" class="ghost small" id="vPrev" style="color:#fff">이전</button><button type="button" class="ghost small" id="vClose" style="color:#fff">닫기</button><button type="button" class="ghost small" id="vNext" style="color:#fff">다음</button></div>
+ <div class="vbox" id="vbox"></div>
+</dialog>
+
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
+<script src="config.js"></script>
+<script src="app.js"></script>
+</body>
+</html>

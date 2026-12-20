@@ -1,0 +1,9 @@
+// Supabase 프로젝트 설정 (README.md 2단계 참고)
+// anon(public) 키는 브라우저에 공개돼도 괜찮은 키예요. 데이터는 로그인 + 보안 규칙(RLS)으로 지켜집니다.
+// service_role 키는 절대 여기에 넣지 마세요.
+window.FAMILY_CONFIG = {
+  SUPABASE_URL: 'https://YOUR-PROJECT.supabase.co',
+  SUPABASE_ANON_KEY: 'YOUR-ANON-KEY',
+  // 사진·영상은 구글 드라이브 공유 폴더에 모아요 (링크가 있는 사람은 누구나 보기 가능)
+  DRIVE_FOLDER_ID: '1N8ZX8dpiLtuph5BSt2AMHF8Ohs560cZv'
+};

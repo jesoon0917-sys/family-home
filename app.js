@@ -1,0 +1,503 @@
+// 우리 가족 홈 - 화면 동작과 Supabase 연결
+{
+const $ = s => document.querySelector(s);
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const today = () => { const d = new Date(); return d.getFullYear() + '-' + String(d.getMonth()+1).padStart(2,'0') + '-' + String(d.getDate()).padStart(2,'0'); };
+const fmtDate = s => { if (!s) return ''; const [y,m,d] = s.split('-'); return y + '년 ' + Number(m) + '월 ' + Number(d) + '일'; };
+const age = b => { if (!b) return ''; const [y,m,d] = b.split('-').map(Number); const t = new Date(); let a = t.getFullYear() - y; if (t.getMonth()+1 < m || (t.getMonth()+1 === m && t.getDate() < d)) a--; return isNaN(a) ? '' : '만 ' + a + '세'; };
+const safeUrl = u => /^https:\/\//i.test(u || '') ? u : '';
+const MAX_MB = 50;
+
+const cfg = window.FAMILY_CONFIG || {};
+const DEMO = !cfg.SUPABASE_URL || cfg.SUPABASE_URL.includes('YOUR-') || !window.supabase;
+if (DEMO) document.body.insertAdjacentHTML('afterbegin', '<div class="demo">미리보기 모드예요. 예시 내용이 보이고, 올린 내용은 새로고침하면 사라져요. 실제로 쓰려면 README의 설정을 마쳐 주세요.</div>');
+const sb = DEMO ? makeDemoClient() : window.supabase.createClient(cfg.SUPABASE_URL, cfg.SUPABASE_ANON_KEY);
+
+// Supabase 설정 전에 화면을 볼 수 있게 하는 메모리 속 가짜 클라이언트 (예시 데이터)
+function makeDemoClient() {
+  const uid = () => Math.random().toString(36).slice(2, 10);
+  const now = Date.now(), iso = d => new Date(now - d * 864e5).toISOString();
+  const dd = d => { const x = new Date(now - d * 864e5); return x.getFullYear() + '-' + String(x.getMonth()+1).padStart(2,'0') + '-' + String(x.getDate()).padStart(2,'0'); };
+  const FAM = [['김할머니','할머니'],['김아빠','아빠'],['김엄마','엄마'],['김첫째','첫째'],['김둘째','둘째']]; // 미리보기용 예시 가족 (실제 가족은 Supabase에)
+  const M = FAM.map(([n, r], i) => ({ id: 'm' + i, name: n, relation: r, sort_order: (i + 1) * 10, birth: null, blood: '', allergy: '', conditions: '', meds: '', doctor: '', contact: '', notice: '', created_at: iso(30 - i) }));
+  const P = (kind, title, d, member_id, data, author) => ({ id: uid(), kind, title, date: dd(d), member_id, data, media: [], author_name: author, created_at: iso(d) });
+  const pl = P('place', '해운대 돼지국밥', 5, null, { ptype: '맛집', area: '부산 해운대구', desc: '수육 백반 추천 (예시)', link: '' }, '김첫째');
+  const db = { members: M, profiles: [{ id: 'demo', name: '김엄마' }], ratings: [
+      { id: pl.id + '_a', post_id: pl.id, rater_id: 'a', rater_name: '김첫째', stars: 5 },
+      { id: pl.id + '_b', post_id: pl.id, rater_id: 'b', rater_name: '김아빠', stars: 4 }],
+    posts: [
+    P('notice', '설날 할머니 댁 모임 (예시)', 1, null, { body: '오전 11시까지 모여요. 음식은 각자 한 가지씩!', pin: '고정' }, '김엄마'),
+    P('health', '', 2, 'm1', { hospital: '예시정형외과', dept: '정형외과', doctorName: '김OO 원장', symptom: '오른쪽 무릎 통증', content: 'X-ray상 연골이 닳았다고 함', diagnosis: '무릎 관절염', treatment: '소염제 2주', next: dd(-3), memo: '' }, '김엄마'),
+    pl,
+    P('diary', '제주도 가족여행 첫날 (예시)', 10, null, { where: '성산일출봉', desc: '새벽에 올라가서 해 뜨는 걸 봤어요.' }, '김아빠'),
+    P('history', '고혈압 진단', 900, 'm1', { when: '2018년', htype: '질병', hospital: '예시내과', note: '혈압약 복용 중 (예시)' }, '김엄마'),
+    P('insurance', '국민건강보험 (예시)', 3, 'm1', { company: '국민건강보험공단', policyNo: '', phone: '1577-1000', claimUrl: '', memo: '' }, '김엄마')
+  ] };
+  const files = {};
+  const q = (table) => {
+    const st = { op: 'select', row: null, eq: null };
+    const run = () => {
+      const t = db[table];
+      if (st.op === 'insert') t.push({ id: uid(), created_at: new Date().toISOString(), ...st.row });
+      else if (st.op === 'update') { const r = t.find(x => x.id === st.eq); if (r) Object.assign(r, st.row); }
+      else if (st.op === 'upsert') { const r = t.find(x => x.id === st.row.id); r ? Object.assign(r, st.row) : t.push(st.row); }
+      else if (st.op === 'delete') db[table] = t.filter(x => x.id !== st.eq);
+      else { const rows = st.eq ? t.filter(x => x.id === st.eq) : t.slice(); return { data: st.single ? (rows[0] || null) : JSON.parse(JSON.stringify(rows)), error: null }; }
+      return { data: null, error: null };
+    };
+    const b = {
+      select() { return b; }, order() { return b; }, limit() { return b; },
+      insert(r) { st.op = 'insert'; st.row = r; return b; }, update(r) { st.op = 'update'; st.row = r; return b; },
+      upsert(r) { st.op = 'upsert'; st.row = r; return b; }, delete() { st.op = 'delete'; return b; },
+      eq(_k, v) { st.eq = v; return b; }, maybeSingle() { st.single = true; return b; },
+      then(res, rej) { try { res(run()); } catch (e) { rej(e); } }
+    };
+    return b;
+  };
+  return {
+    from: q,
+    storage: { from: () => ({
+      upload: async (path, f) => { files[path] = URL.createObjectURL(f); return { error: null }; },
+      remove: async () => ({ error: null }),
+      createSignedUrls: async (paths) => ({ data: paths.map(p => ({ path: p, signedUrl: files[p] || '' })) })
+    }) },
+    auth: {
+      getSession: async () => ({ data: { session: { user: { id: 'demo' } } } }),
+      signInAnonymously: async () => ({ data: { session: { user: { id: 'demo' } } }, error: null }),
+      signOut: async () => {}, signInWithOtp: async () => ({ error: null })
+    },
+    channel() { const c = { on() { return c; }, subscribe() { return c; } }; return c; },
+    removeChannel() {}
+  };
+}
+
+const KIND = {photo:'사진·영상', health:'진료 기록', place:'맛집·볼거리', diary:'우리 기록', notice:'공지사항', history:'과거 병력', insurance:'보험'};
+const FEED_KINDS = ['photo','health','place','diary','notice'];
+const FORM_KINDS = ['diary','place','health','history','insurance','notice']; // 사진·영상은 구글 드라이브 폴더로 올려요
+const DRIVE_ID = cfg.DRIVE_FOLDER_ID || '';
+const DRIVE_URL = DRIVE_ID ? 'https://drive.google.com/drive/folders/' + encodeURIComponent(DRIVE_ID) : '';
+const PLACE_TYPES = ['맛집','카페','볼거리','여행지','숙소','기타'];
+const INSURERS = [
+ ['국민건강보험공단','https://www.nhis.or.kr'],['삼성화재','https://www.samsungfire.com'],['현대해상','https://www.hi.co.kr'],
+ ['DB손해보험','https://www.idbins.com'],['KB손해보험','https://www.kbinsure.co.kr'],['메리츠화재','https://www.meritzfire.com'],
+ ['한화손해보험','https://www.hwgeneralins.com'],['롯데손해보험','https://www.lotteins.co.kr'],['흥국화재','https://www.heungkukfire.co.kr'],
+ ['NH농협손해보험','https://www.nhfire.co.kr'],['삼성생명','https://www.samsunglife.com'],['한화생명','https://www.hanwhalife.com'],
+ ['교보생명','https://www.kyobo.com'],['신한라이프','https://www.shinhanlife.co.kr'],['NH농협생명','https://www.nhlife.co.kr'],
+ ['동양생명','https://www.myangel.co.kr'],['미래에셋생명','https://life.miraeasset.com'],['라이나생명','https://www.lina.co.kr'],
+ ['AIA생명','https://www.aia.co.kr'],['기타','']
+];
+const insurerUrl = n => (INSURERS.find(x => x[0] === n) || [])[1] || '';
+const naverMap = p => safeUrl(p.link) && /naver/i.test(p.link) ? p.link : 'https://map.naver.com/p/search/' + encodeURIComponent([p.title, p.area].filter(Boolean).join(' '));
+const F = {
+ photo:[{k:'title',l:'제목',req:1,ph:'예: 할머니 생신 잔치'},{k:'date',l:'날짜',t:'date'},{k:'desc',l:'설명',t:'area'},{k:'files',l:'사진·동영상 (여러 개 가능)',t:'files',accept:'image/*,video/*'}],
+ health:[{k:'member',l:'누가',t:'member',req:1},{k:'date',l:'진료 날짜',t:'date',req:1},{k:'hospital',l:'병원 이름',req:1,ph:'예: 서울대병원'},{k:'dept',l:'진료과',ph:'예: 정형외과'},{k:'doctorName',l:'진료 의사',ph:'예: 김OO 교수'},{k:'symptom',l:'어디가 아팠나요',t:'area',ph:'증상, 언제부터'},{k:'content',l:'진료 내용',t:'area',ph:'의사 설명, 검사 결과'},{k:'diagnosis',l:'진단',ph:'의사가 말한 병명'},{k:'treatment',l:'처방·치료',t:'area',ph:'받은 약, 주사, 검사'},{k:'next',l:'다음 진료일',t:'date'},{k:'memo',l:'메모',t:'area'},{k:'files',l:'처방전·진단서·검사지 사진',t:'files',accept:'image/*,application/pdf'}],
+ place:[{k:'ptype',l:'종류',t:'select',opts:PLACE_TYPES},{k:'title',l:'이름',req:1,ph:'가게나 장소 이름'},{k:'area',l:'위치',ph:'예: 부산 해운대구'},{k:'date',l:'다녀온 날',t:'date'},{k:'desc',l:'한 줄 평',t:'area',ph:'추천 메뉴, 꿀팁'},{k:'link',l:'네이버지도 링크 (비워 두면 이름·위치로 자동 검색)',t:'url',ph:'https://naver.me/...'},{k:'files',l:'사진',t:'files',accept:'image/*,video/*'}],
+ diary:[{k:'date',l:'날짜',t:'date',req:1},{k:'title',l:'제목',req:1,ph:'예: 제주도 가족여행 첫날'},{k:'where',l:'어디서'},{k:'desc',l:'무엇을 했나요',t:'area'},{k:'files',l:'사진·동영상',t:'files',accept:'image/*,video/*'}],
+ notice:[{k:'title',l:'제목',req:1,ph:'예: 1월 1일 할머니 댁 모임'},{k:'body',l:'내용',t:'area'},{k:'pin',l:'첫 화면 맨 위에 고정',t:'select',opts:['고정','고정 안 함']}],
+ history:[{k:'member',l:'누구',t:'member',req:1},{k:'when',l:'언제',ph:'예: 2019년 3월'},{k:'htype',l:'종류',t:'select',opts:['질병','수술','입원','검사','예방접종','기타']},{k:'title',l:'병명·내용',req:1,ph:'예: 맹장 수술'},{k:'hospital',l:'병원'},{k:'note',l:'메모',t:'area'}],
+ insurance:[{k:'member',l:'누구 보험',t:'member',req:1},{k:'company',l:'보험사',t:'select',opts:INSURERS.map(x => x[0])},{k:'title',l:'상품명',req:1,ph:'예: 무배당 실손의료비보험'},{k:'policyNo',l:'증권번호 (선택)'},{k:'phone',l:'보험사 전화'},{k:'claimUrl',l:'보험 청구 페이지 주소 (선택, 없으면 보험사 홈페이지)',t:'url'},{k:'memo',l:'보장 내용 메모',t:'area'},{k:'files',l:'약관·증권 (PDF, 사진)',t:'files',accept:'application/pdf,image/*'}],
+ member:[{k:'name',l:'이름',req:1},{k:'relation',l:'호칭',ph:'예: 엄마·할머니'},{k:'birth',l:'생년월일',t:'date'},{k:'blood',l:'혈액형',t:'select',opts:['','A+','A-','B+','B-','O+','O-','AB+','AB-','모름']},{k:'allergy',l:'알레르기 (약, 음식)',t:'area',ph:'없으면 "없음"'},{k:'conditions',l:'지병·과거 수술',t:'area',ph:'예: 고혈압, 당뇨, 2019년 맹장 수술'},{k:'meds',l:'지금 먹는 약',t:'area'},{k:'doctor',l:'다니는 병원·주치의',t:'area'},{k:'contact',l:'보호자 연락처',t:'area',ph:'이름과 전화번호'},{k:'notice',l:'의사에게 꼭 알릴 것',t:'area'}]
+};
+
+let me = null, myName = '';
+let members = [], posts = [], urls = {};
+let route = 'home', healthM = 'all', healthTab = 'visits', emM = '', placeT = 'all';
+let ratings = [];
+let editing = null, curKind = 'photo', keepMedia = [];
+
+const status = t => { $('#status').textContent = t || ''; };
+const memberName = id => { const m = members.find(x => x.id === id); return m ? m.name : '(삭제된 가족)'; };
+const sortByDate = a => a.slice().sort((x,y) => (y.date||'').localeCompare(x.date||'') || (y.created_at||'').localeCompare(x.created_at||''));
+const src = m => urls[m.path] || '';
+
+// DB 행 <-> 화면용 객체
+const fromRow = r => ({...(r.data||{}), id:r.id, kind:r.kind, date:r.date||'', title:r.title||'', member:r.member_id||'', media:r.media||[], author:r.author_name||'', created_at:r.created_at, created_by:r.created_by});
+
+function mediaHtml(list, cls) {
+  return (list||[]).map(m => {
+    const u = esc(src(m));
+    if (m.type === 'video') return `<video class="${cls||''}" src="${u}" preload="metadata" muted playsinline data-v="${esc(m.path)}"></video>`;
+    if (m.type === 'pdf') return `<a class="${cls||''} pdf" href="${u}" target="_blank" rel="noopener">PDF 열기</a>`;
+    return `<img class="${cls||''}" src="${u}" alt="" loading="lazy" data-v="${esc(m.path)}">`;
+  }).join('');
+}
+const actions = p => `<div class="row" style="margin-top:auto;padding-top:8px"><button type="button" class="ghost small" data-edit="${esc(p.id)}">수정</button><button type="button" class="ghost small" data-del="${esc(p.id)}">삭제</button></div>`;
+const emptyBox = (title, msg, kind) => `<div class="empty"><h3>${title}</h3><p>${msg}</p>${kind?`<button type="button" data-add="${kind}">첫 글 올리기</button>`:''}</div>`;
+const stars = n => { n = Number(n)||0; return n ? `<span class="stars" aria-label="별 ${n}개">${'★'.repeat(n)}${'☆'.repeat(5-n)}</span>` : ''; };
+const chips = (el, items, cur, attr) => { el.innerHTML = items.map(([v,l]) => `<button type="button" class="small" data-${attr}="${esc(v)}" aria-pressed="${v===cur}">${esc(l)}</button>`).join(''); };
+const by = p => p.author ? ' · ' + esc(p.author) + ' 올림' : '';
+const firstImage = p => (p.media||[]).find(x => x.type === 'image');
+
+function allMedia() { const out = []; for (const p of sortByDate(posts)) for (const m of p.media||[]) if (!['health','history','insurance'].includes(p.kind) && m.type !== 'pdf') out.push({m,p}); return out; }
+
+const shortRel = m => (m.relation || m.name || '').split(/[·,\s]/)[0] || m.name;
+const AV = ['#f2d6d6','#e8d9ea','#f6e3cf','#dfe7ef','#e6ecd9','#f3dfe8'];
+const ICON = {
+  photo:'<rect x="3" y="5" width="18" height="14" rx="3"/><circle cx="9" cy="11" r="2"/><path d="m21 17-5-5-8 7"/>',
+  health:'<path d="M12 21s-7-4.5-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 11c0 5.5-7 10-7 10z"/>',
+  place:'<path d="M7 3v8a3 3 0 0 0 6 0V3M10 3v18M17 3c-2 2-2 6 0 8v10"/>',
+  diary:'<path d="M5 4h11l3 3v13H5z"/><path d="M9 10h6M9 14h6"/>'
+};
+function renderNotices() {
+  const list = posts.filter(p => p.kind === 'notice').sort((a,b) => (a.pin === '고정' ? 0 : 1) - (b.pin === '고정' ? 0 : 1) || (b.created_at||'').localeCompare(a.created_at||'')).slice(0, 3);
+  $('#notices').innerHTML = `<div class="notice"><div class="row" style="justify-content:space-between"><h2 style="font-size:19px">공지사항</h2><button type="button" class="ghost small" data-add="notice">+ 공지 쓰기</button></div>`
+    + (list.length ? list.map(p => `<div class="nrow"><span class="tag h" style="flex:none">${p.pin === '고정' ? '고정' : '공지'}</span><div style="flex:1"><b>${esc(p.title)}</b>${p.body ? `<p>${esc(p.body)}</p>` : ''}<span class="meta">${esc(fmtDate(p.date))}${by(p)}</span></div>${actions(p).replace('margin-top:auto;padding-top:8px','')}</div>`).join('') : '<p class="meta" style="margin:0">아직 공지가 없어요. 가족 모임, 경조사, 병원 일정 같은 걸 올려 주세요.</p>') + '</div>';
+}
+function renderHome() {
+  renderNotices();
+  $('#sosMembers').innerHTML = members.map((m, i) => `<button type="button" data-em="${esc(m.id)}" aria-label="${esc(m.name)} 응급 카드"><span class="av" style="background:${AV[i % AV.length]}">${esc((m.name||'?').slice(-2))}</span>${esc(shortRel(m))}</button>`).join('')
+    + `<button type="button" data-addmember="1" aria-label="가족 추가"><span class="av" style="background:var(--card);color:var(--sub)">+</span>추가</button>`;
+  const cnt = k => posts.filter(p => p.kind === k).length;
+  const t = today();
+  const nextVisit = posts.filter(p => p.kind === 'health' && p.next && p.next >= t).sort((a,b) => a.next.localeCompare(b.next))[0];
+  const lastDiary = sortByDate(posts.filter(p => p.kind === 'diary'))[0];
+  const md = s => { if (!s) return ''; const [,m,d] = s.split('-'); return Number(m) + '월 ' + Number(d) + '일'; };
+  const tiles = [
+    ['#album', 'photo', '#fbe3e3', '사진·영상', '구글 드라이브 앨범'],
+    ['#health', 'health', '#efe1f0', '건강·병원', nextVisit ? md(nextVisit.next) + ' ' + memberName(nextVisit.member) + ' 진료' : '기록 ' + cnt('health') + '건'],
+    ['#places', 'place', '#f8ead9', '맛집·볼거리', '추천 ' + cnt('place') + '곳'],
+    ['#diary', 'diary', '#e3ebf2', '우리 기록', lastDiary ? lastDiary.title : '첫 기록을 남겨 보세요']
+  ];
+  $('#tiles').innerHTML = tiles.map(([h,k,bg,l,sub]) => `<a class="tile" href="${h}"><span class="ic" style="background:${bg}"><svg viewBox="0 0 24 24" aria-hidden="true">${ICON[k]}</svg></span><span><b>${l}</b><span class="meta">${esc(sub)}</span></span></a>`).join('');
+  const recent = sortByDate(posts.filter(p => FEED_KINDS.includes(p.kind) && p.kind !== 'notice')).slice(0, 6);
+  $('#feed').innerHTML = recent.length ? recent.map(p => {
+    const m = firstImage(p);
+    const title = p.kind === 'health' ? memberName(p.member) + ' · ' + (p.hospital||'') : p.title;
+    return `<div class="item">${m && p.kind!=='health' ? `<img src="${esc(src(m))}" alt="" loading="lazy" data-v="${esc(m.path)}">` : `<div class="ph">${esc(KIND[p.kind].slice(0,2))}</div>`}
+    <div><span class="tag ${p.kind==='health'?'h':''}">${esc(KIND[p.kind])}</span><h3 style="margin-top:6px">${esc(title)}</h3><p class="meta">${esc(fmtDate(p.date))}${by(p)}</p></div></div>`;
+  }).join('') : emptyBox('아직 올라온 소식이 없어요', '아래 가운데 + 버튼으로 첫 기록을 남겨 보세요. 사진·영상은 "사진" 메뉴의 드라이브 폴더에 올려요.', 'diary');
+}
+function renderAlbum() {
+  const fr = $('#driveFrame');
+  if (DRIVE_ID && !fr.src) fr.src = 'https://drive.google.com/embeddedfolderview?id=' + encodeURIComponent(DRIVE_ID) + '#grid';
+  $('#driveOpen').href = DRIVE_URL || '#';
+  const list = allMedia();
+  $('#album').innerHTML = list.length ? list.map(({m,p}) => `<figure>${mediaHtml([m])}<figcaption>${esc(p.title||'')} · ${esc(fmtDate(p.date))}</figcaption></figure>`).join('') : '<p class="meta">우리 기록이나 맛집에 붙인 사진이 여기 모여요.</p>';
+}
+const HTABS = [['visits','진료 기록','health'],['history','과거 병력표','history'],['insurance','보험','insurance']];
+function renderHealth() {
+  $('#healthTabs').innerHTML = HTABS.map(([k,l]) => `<button type="button" role="tab" data-htab="${k}" aria-selected="${k===healthTab}">${l}</button>`).join('');
+  chips($('#healthFilter'), [['all','모두'], ...members.map(m => [m.id, m.name])], healthM, 'hm');
+  const who = id => healthM === 'all' || id === healthM;
+  const el = $('#healthList');
+  if (healthTab === 'visits') {
+    const list = sortByDate(posts.filter(p => p.kind === 'health' && who(p.member)));
+    el.innerHTML = list.length ? '<div class="grid">' + list.map(p => `<article class="card">${firstImage(p) ? mediaHtml([firstImage(p)], 'cover') : ''}<div class="body">
+      <span><span class="tag h">${esc(memberName(p.member))}</span></span>
+      <h3>${esc(p.hospital)}${p.dept ? ' · ' + esc(p.dept) : ''}</h3>
+      <p class="meta">${esc(fmtDate(p.date))}${p.doctorName ? ' · ' + esc(p.doctorName) : ''}${by(p)}</p>
+      ${p.symptom ? `<div><b>아픈 곳</b> ${esc(p.symptom)}</div>` : ''}
+      ${p.content ? `<div><b>진료 내용</b> ${esc(p.content)}</div>` : ''}
+      ${p.diagnosis ? `<div><b>진단</b> ${esc(p.diagnosis)}</div>` : ''}
+      ${p.treatment ? `<div><b>처방·치료</b> ${esc(p.treatment)}</div>` : ''}
+      ${p.next ? `<div><b>다음 진료</b> ${esc(fmtDate(p.next))}</div>` : ''}
+      ${p.memo ? `<div class="meta">${esc(p.memo)}</div>` : ''}
+      ${(p.media||[]).length > 1 || (p.media||[]).some(m => m.type === 'pdf') ? `<div class="thumbs">${mediaHtml(p.media.filter(m => m !== firstImage(p)))}</div>` : ''}
+      ${actions(p)}</div></article>`).join('') + '</div>' : emptyBox('진료 기록이 없어요', '병원에 다녀오면 병원, 날짜, 진료 내용, 진료 의사를 남겨 두세요. 응급 카드에 최근 기록이 자동으로 붙어요.', 'health');
+  } else if (healthTab === 'history') {
+    const ms = members.filter(m => who(m.id));
+    el.innerHTML = ms.map(m => {
+      const rows = posts.filter(p => p.kind === 'history' && p.member === m.id).sort((a,b) => (b.when||'').localeCompare(a.when||''));
+      return `<div class="memtitle"><h3>${esc(m.name)}</h3><span>${esc(m.relation||'')}</span></div>` + (rows.length
+        ? `<div class="scroll"><table class="hist stack"><thead><tr><th>언제</th><th>종류</th><th>병명·내용</th><th>병원</th><th>메모</th><th></th></tr></thead><tbody>${rows.map(p => `<tr><td>${esc(p.when||'')}</td><td>${esc(p.htype||'')}</td><td><b>${esc(p.title)}</b></td><td>${esc(p.hospital||'')}</td><td>${esc(p.note||'')}</td><td><button type="button" class="ghost small" data-edit="${esc(p.id)}">수정</button> <button type="button" class="ghost small" data-del="${esc(p.id)}">삭제</button></td></tr>`).join('')}</tbody></table></div>`
+        : `<p class="meta">아직 적은 병력이 없어요. <button type="button" class="ghost small" data-addfor="history:${esc(m.id)}">병력 추가</button></p>`);
+    }).join('') || emptyBox('가족을 먼저 등록해 주세요', '', '');
+  } else {
+    const list = posts.filter(p => p.kind === 'insurance' && who(p.member)).sort((a,b) => memberName(a.member).localeCompare(memberName(b.member)));
+    el.innerHTML = list.length ? '<div class="grid">' + list.map(p => {
+      const claim = safeUrl(p.claimUrl) || insurerUrl(p.company);
+      const docs = (p.media||[]);
+      return `<article class="card"><div class="body">
+      <span><span class="tag h">${esc(memberName(p.member))}</span></span>
+      <h3>${esc(p.title)}</h3>
+      <p class="meta">${esc(p.company||'')}${p.policyNo ? ' · 증권 ' + esc(p.policyNo) : ''}</p>
+      ${p.phone ? `<div><b>전화</b> ${esc(p.phone)}</div>` : ''}
+      ${p.memo ? `<div style="white-space:pre-wrap">${esc(p.memo)}</div>` : ''}
+      ${docs.length ? `<div class="row">${docs.map((m,i) => `<a class="btn" style="background:var(--soft);color:var(--ink);min-height:40px;font-size:14px" href="${esc(src(m))}" target="_blank" rel="noopener">약관·서류 ${i+1} 열기</a>`).join('')}</div>` : '<p class="meta" style="margin:0">약관을 아직 안 올렸어요.</p>'}
+      ${claim ? `<a class="btn" style="background:var(--plum);color:#fff;align-self:flex-start" href="${esc(claim)}" target="_blank" rel="noopener">보험 청구하러 가기</a>` : ''}
+      ${actions(p)}</div></article>`; }).join('') + '</div>' : emptyBox('등록된 보험이 없어요', '건강보험공단이나 가입한 보험의 상품명과 약관을 올려 두면, 아플 때 바로 청구 페이지로 갈 수 있어요.', 'insurance');
+  }
+}
+function renderEmergency() {
+  if (!members.length) { $('#emFilter').innerHTML = ''; $('#emCard').innerHTML = `<div class="empty"><h3>가족을 먼저 등록해 주세요</h3><p>이름, 혈액형, 알레르기, 지병, 먹는 약, 보호자 연락처를 적어 두면 응급할 때 바로 보여줄 수 있어요.</p><button type="button" data-addmember="1">가족 추가</button></div>`; return; }
+  if (!members.some(m => m.id === emM)) emM = members[0].id;
+  chips($('#emFilter'), members.map(m => [m.id, m.name]), emM, 'emf');
+  const m = members.find(x => x.id === emM);
+  const v = (x, alert) => x ? `<dd class="${alert?'alert':''}">${esc(x)}</dd>` : '<dd class="blank">아직 안 적었어요</dd>';
+  const hist = sortByDate(posts.filter(p => p.kind === 'health' && p.member === m.id)).slice(0, 5);
+  const pastHist = posts.filter(p => p.kind === 'history' && p.member === m.id).sort((a,b) => (b.when||'').localeCompare(a.when||''));
+  const ins = posts.filter(p => p.kind === 'insurance' && p.member === m.id);
+  $('#emCard').innerHTML = `<div class="ecard" id="ecard">
+   <div class="name"><div><h2 style="font-size:clamp(34px,6vw,52px)">${esc(m.name)}</h2><p class="meta" style="font-size:17px;margin:6px 0 0">${esc([m.relation, m.birth ? fmtDate(m.birth) + ' 생 (' + age(m.birth) + ')' : ''].filter(Boolean).join(' · '))}</p></div>
+    <div class="row"><button type="button" class="red" id="copyEm">텍스트 복사</button><button type="button" class="ghost" id="fullEm">크게 보기</button><button type="button" class="ghost" data-editmember="${esc(m.id)}">수정</button></div></div>
+   <p id="copyMsg" class="meta" role="status" style="margin:0"></p>
+   <dl>
+    <div><dt>혈액형</dt>${v(m.blood)}</div>
+    <div><dt>알레르기</dt>${v(m.allergy,1)}</div>
+    <div><dt>지병·과거 수술</dt>${v(m.conditions,1)}</div>
+    <div><dt>지금 먹는 약</dt>${v(m.meds)}</div>
+    <div><dt>다니는 병원·주치의</dt>${v(m.doctor)}</div>
+    <div><dt>보호자 연락처</dt>${v(m.contact)}</div>
+    <div><dt>의사에게 꼭 알릴 것</dt>${v(m.notice,1)}</div>
+   </dl>
+   <div class="hist"><h3>최근 병원 기록</h3>${hist.length ? `<ul>${hist.map(p => `<li><b>${esc(fmtDate(p.date))}</b> ${esc(p.hospital)}${p.dept ? ' ' + esc(p.dept) : ''}${p.diagnosis ? ' · ' + esc(p.diagnosis) : ''}${p.treatment ? ' · ' + esc(p.treatment) : ''}</li>`).join('')}</ul>` : '<p class="meta">아직 없어요.</p>'}</div>
+   ${pastHist.length ? `<div class="hist"><h3>과거 병력</h3><ul>${pastHist.map(p => `<li><b>${esc(p.when||'')}</b> ${esc(p.htype||'')} · ${esc(p.title)}${p.hospital ? ' (' + esc(p.hospital) + ')' : ''}</li>`).join('')}</ul></div>` : ''}
+   ${ins.length ? `<div class="hist"><h3>보험</h3><ul>${ins.map(p => `<li>${esc(p.company||'')} · ${esc(p.title)}${p.phone ? ' · ' + esc(p.phone) : ''}</li>`).join('')}</ul></div>` : ''}
+   <div class="note">위급하면 먼저 <b>119</b>에 전화하세요. 이 카드는 가족이 적은 정보라 의료진 확인이 필요해요.</div>
+  </div>`;
+}
+function emText(m) {
+  const hist = sortByDate(posts.filter(p => p.kind === 'health' && p.member === m.id)).slice(0, 5);
+  const L = [['이름', m.name + (m.birth ? ' (' + fmtDate(m.birth) + ' 생, ' + age(m.birth) + ')' : '')], ['혈액형', m.blood], ['알레르기', m.allergy], ['지병·과거 수술', m.conditions], ['지금 먹는 약', m.meds], ['다니는 병원·주치의', m.doctor], ['보호자 연락처', m.contact], ['의사에게 꼭 알릴 것', m.notice]];
+  return '[응급 의료 정보]\n' + L.map(([a,b]) => a + ': ' + (b || '-')).join('\n') + (hist.length ? '\n\n[최근 병원 기록]\n' + hist.map(p => '- ' + fmtDate(p.date) + ' ' + (p.hospital||'') + (p.dept ? ' ' + p.dept : '') + (p.doctorName ? ' ' + p.doctorName : '') + (p.diagnosis ? ' / ' + p.diagnosis : '') + (p.treatment ? ' / ' + p.treatment : '')).join('\n') : '')
+    + (() => { const h = posts.filter(p => p.kind === 'history' && p.member === m.id); return h.length ? '\n\n[과거 병력]\n' + h.map(p => '- ' + (p.when||'') + ' ' + (p.htype||'') + ' ' + p.title).join('\n') : ''; })();
+}
+function rateBox(p) {
+  const rs = ratings.filter(r => r.post_id === p.id);
+  const avg = rs.length ? (rs.reduce((a,r) => a + r.stars, 0) / rs.length) : 0;
+  const mine = (rs.find(r => r.rater_id === me.id) || {}).stars || 0;
+  return `<div class="rate"><div class="row" style="justify-content:space-between"><b>가족 별점 ${rs.length ? avg.toFixed(1) : '-'}</b><span class="who">${rs.length}명 참여</span></div>
+    ${rs.length ? `<div class="who">${rs.map(r => esc(r.rater_name||'가족') + ' ' + '★'.repeat(r.stars)).join(' · ')}</div>` : ''}
+    <div class="mine" role="group" aria-label="내 별점">${[1,2,3,4,5].map(n => `<button type="button" class="${n<=mine?'on':''}" data-rate="${esc(p.id)}:${n}" aria-label="별 ${n}개">★</button>`).join('')}<span class="who">${mine ? '내 별점 ' + mine : '눌러서 별점 주기'}</span></div></div>`;
+}
+function renderPlaces() {
+  chips($('#placeFilter'), [['all','모두'], ...PLACE_TYPES.map(t => [t,t])], placeT, 'pt');
+  const list = sortByDate(posts.filter(p => p.kind === 'place' && (placeT === 'all' || p.ptype === placeT)));
+  $('#placeList').innerHTML = list.length ? list.map(p => `<article class="card">${firstImage(p) ? mediaHtml([firstImage(p)], 'cover') : ''}<div class="body">
+    <div class="row" style="justify-content:space-between"><span class="tag">${esc(p.ptype || '장소')}</span>${p.author ? `<span class="by">추천 ${esc(p.author)}</span>` : ''}</div>
+    <h3><a href="${esc(naverMap(p))}" target="_blank" rel="noopener" style="color:inherit">${esc(p.title)}</a></h3>
+    <p class="meta">${esc(p.area||'')}${p.date ? ' · ' + esc(fmtDate(p.date)) + ' 다녀옴' : ''}</p>
+    ${p.desc ? `<div>${esc(p.desc)}</div>` : ''}
+    <a class="naver" href="${esc(naverMap(p))}" target="_blank" rel="noopener">N 네이버지도에서 보기</a>
+    ${rateBox(p)}
+    ${(p.media||[]).length > 1 ? `<div class="thumbs">${mediaHtml(p.media.filter(m => m !== firstImage(p)))}</div>` : ''}${actions(p)}</div></article>`).join('') : emptyBox('추천 장소가 없어요', '맛있게 먹은 집, 좋았던 여행지를 가족에게 알려 주세요.', 'place');
+}
+function renderDiary() {
+  const list = sortByDate(posts.filter(p => p.kind === 'diary' || p.kind === 'photo'));
+  $('#diaryList').innerHTML = list.length ? list.map(p => `<article class="card"><div class="body">
+    <span><span class="tag">${esc(fmtDate(p.date) || '날짜 없음')}</span></span><h3>${esc(p.title)}</h3>
+    ${p.where ? `<p class="meta">${esc(p.where)}</p>` : ''}<p class="meta">${esc(KIND[p.kind])}${by(p)}</p>
+    ${p.desc ? `<div style="white-space:pre-wrap">${esc(p.desc)}</div>` : ''}
+    ${(p.media||[]).length ? `<div class="thumbs">${mediaHtml(p.media)}</div>` : ''}${actions(p)}</div></article>`).join('') : emptyBox('기록이 없어요', '오늘 가족과 뭘 했는지 남겨 보세요.', 'diary');
+}
+function renderFamily() {
+  $('#memberList').innerHTML = members.length ? members.map(m => `<article class="card"><div class="body">
+    <h3>${esc(m.name)}</h3><p class="meta">${esc([m.relation, m.blood ? '혈액형 ' + m.blood : '', age(m.birth)].filter(Boolean).join(' · '))}</p>
+    ${m.allergy ? `<div><b>알레르기</b> ${esc(m.allergy)}</div>` : ''}
+    <div class="row" style="margin-top:auto;padding-top:8px"><button type="button" class="red small" data-em="${esc(m.id)}">응급 카드</button><button type="button" class="ghost small" data-editmember="${esc(m.id)}">수정</button><button type="button" class="ghost small" data-delmember="${esc(m.id)}">삭제</button></div></div></article>`).join('')
+    : `<div class="empty"><h3>등록된 가족이 없어요</h3><p>가족 한 명씩 이름과 건강 정보를 적어 주세요.</p><button type="button" data-addmember="1">가족 추가</button></div>`;
+}
+const R = {home:renderHome, album:renderAlbum, health:renderHealth, emergency:renderEmergency, places:renderPlaces, diary:renderDiary, family:renderFamily};
+function render() {
+  if (!me) return;
+  for (const k in R) $('#v-' + k).hidden = k !== route;
+  document.querySelectorAll('#nav a').forEach(a => a.getAttribute('href') === '#' + route ? a.setAttribute('aria-current','page') : a.removeAttribute('aria-current'));
+  R[route]();
+}
+function go() { const h = location.hash.slice(1); route = R[h] ? h : 'home'; render(); }
+addEventListener('hashchange', go);
+
+// ---------- 글쓰기 폼 ----------
+function fieldHtml(f, val) {
+  const id = 'f_' + f.k, req = f.req ? ' required' : '', r = f.req ? ' *' : '';
+  if (f.t === 'files') return `<label for="${id}">${f.l}<input id="${id}" type="file" multiple accept="${f.accept}"></label><div id="keep" class="thumbs"></div><div id="prog" class="prog"></div>`;
+  if (f.t === 'area') return `<label for="${id}">${f.l}${r}<textarea id="${id}" placeholder="${esc(f.ph||'')}"${req}>${esc(val)}</textarea></label>`;
+  if (f.t === 'select') return `<label for="${id}">${f.l}${r}<select id="${id}">${f.opts.map(o => `<option value="${esc(o)}"${o===val?' selected':''}>${esc(o||'선택 안 함')}</option>`).join('')}</select></label>`;
+  if (f.t === 'member') return `<label for="${id}">${f.l}${r}<select id="${id}"${req}><option value="">가족 선택</option>${members.map(m => `<option value="${esc(m.id)}"${m.id===val?' selected':''}>${esc(m.name)}</option>`).join('')}</select></label>${members.length ? '' : '<p class="err">먼저 "가족" 메뉴에서 가족을 등록해 주세요.</p>'}`;
+  const type = f.t === 'date' ? 'date' : f.t === 'url' ? 'url' : 'text';
+  return `<label for="${id}">${f.l}${r}<input id="${id}" type="${type}" value="${esc(val)}" placeholder="${esc(f.ph||'')}"${req}></label>`;
+}
+function drawFields(data) {
+  const d = {...(data||{})};
+  if (!data && curKind !== 'member') d.date = today();
+  $('#fields').innerHTML = F[curKind].map(f => fieldHtml(f, d[f.k] ?? '')).join('');
+  drawKeep();
+}
+function drawKeep() {
+  const k = $('#keep'); if (!k) return;
+  k.innerHTML = keepMedia.map((m,i) => `<div style="position:relative">${m.type==='image'?`<img src="${esc(src(m))}" alt="">`:`<div class="ph" style="aspect-ratio:1;display:grid;place-items:center;background:var(--line)">${m.type==='video'?'영상':'PDF'}</div>`}<button type="button" class="small red" data-unkeep="${i}" style="position:absolute;top:4px;right:4px;min-height:32px;padding:2px 8px" aria-label="파일 빼기">빼기</button></div>`).join('');
+}
+function openForm(kind, item) {
+  curKind = kind; editing = item || null; keepMedia = item?.media ? [...item.media] : [];
+  $('#formErr').textContent = '';
+  const isMember = kind === 'member';
+  $('#dlgTitle').textContent = isMember ? (item ? '가족 정보 수정' : '가족 추가') : (item ? '글 수정' : '올리기');
+  $('#kindPick').hidden = isMember || !!item;
+  $('#kindPick').innerHTML = FORM_KINDS.map(k => [k, KIND[k]]).map(([k,l]) => `<button type="button" data-kind="${k}" aria-pressed="${k===kind}">${l}</button>`).join('');
+  drawFields(item);
+  $('#saveBtn').disabled = false; $('#saveBtn').textContent = '저장';
+  $('#dlg').showModal();
+}
+const closeForm = () => $('#dlg').close();
+$('#dlgClose').addEventListener('click', closeForm); $('#dlgCancel').addEventListener('click', closeForm);
+$('#kindPick').addEventListener('click', e => { const b = e.target.closest('[data-kind]'); if (!b) return; curKind = b.dataset.kind; document.querySelectorAll('#kindPick button').forEach(x => x.setAttribute('aria-pressed', x === b)); drawFields(null); });
+$('#fields').addEventListener('click', e => { const b = e.target.closest('[data-unkeep]'); if (b) { keepMedia.splice(+b.dataset.unkeep, 1); drawKeep(); } });
+
+async function uploadFile(f) {
+  const ext = (f.name.split('.').pop() || 'bin').toLowerCase().replace(/[^a-z0-9]/g, '');
+  const path = `${me.id}/${Date.now()}-${Math.random().toString(36).slice(2,8)}.${ext}`;
+  const { error } = await sb.storage.from('media').upload(path, f, { contentType: f.type || undefined, upsert: false });
+  if (error) throw error;
+  const type = f.type.startsWith('video') ? 'video' : f.type === 'application/pdf' ? 'pdf' : 'image';
+  return { path, type };
+}
+
+$('#form').addEventListener('submit', async e => {
+  e.preventDefault();
+  const out = {}; let miss = '';
+  for (const f of F[curKind]) { if (f.t === 'files') continue; const v = ($('#f_' + f.k)?.value || '').trim(); if (f.req && !v && !miss) miss = f.l; out[f.k] = v; }
+  if (miss) { $('#formErr').textContent = miss + '을(를) 입력해 주세요.'; return; }
+  if (out.link && !safeUrl(out.link)) { $('#formErr').textContent = '링크는 https:// 로 시작해야 해요.'; return; }
+  const btn = $('#saveBtn'); btn.disabled = true; btn.textContent = '저장 중…'; $('#formErr').textContent = '';
+  try {
+    if (curKind === 'member') {
+      const row = {name: out.name, relation: out.relation, birth: out.birth || null, blood: out.blood, allergy: out.allergy, conditions: out.conditions, meds: out.meds, doctor: out.doctor, contact: out.contact, notice: out.notice};
+      const q = editing ? sb.from('members').update(row).eq('id', editing.id) : sb.from('members').insert({...row, created_by: me.id, sort_order: Math.max(0, ...members.map(x => x.sort_order || 0)) + 10});
+      const { error } = await q; if (error) throw error;
+    } else {
+      const media = [...keepMedia];
+      const files = [...($('#f_files')?.files || [])];
+      for (const f of files) if (f.size > MAX_MB * 1024 * 1024) throw { message: `"${f.name}" 파일이 ${MAX_MB}MB보다 커서 올릴 수 없어요. 짧게 자르거나 화질을 낮춰 주세요.` };
+      for (let i = 0; i < files.length; i++) { $('#prog').textContent = `파일 올리는 중 ${i+1}/${files.length}: ${files[i].name}`; media.push(await uploadFile(files[i])); }
+      const { title = '', member = '', ...rest } = out; let date = out.date || ''; delete rest.date;
+      if (!date && !editing && ['notice','history','insurance'].includes(curKind)) date = today();
+      const row = { kind: curKind, title, date: date || null, member_id: member || null, data: rest, media };
+      const removed = editing ? (editing.media||[]).filter(m => !media.some(x => x.path === m.path)).map(m => m.path) : [];
+      const q = editing ? sb.from('posts').update({...row, edited_at: new Date().toISOString()}).eq('id', editing.id) : sb.from('posts').insert({...row, created_by: me.id, author_name: myName});
+      const { error } = await q; if (error) throw error;
+      if (removed.length) await sb.storage.from('media').remove(removed);
+    }
+    const wasNew = !editing, k = curKind;
+    closeForm();
+    await loadAll();
+    if (wasNew && k !== 'member') { const to = {photo:'album', health:'health', place:'places', diary:'diary'}[k]; if (location.hash !== '#' + to) location.hash = to; }
+  } catch (err) {
+    $('#formErr').textContent = err?.message ? '저장하지 못했어요: ' + err.message : '저장하지 못했어요. 잠시 후 다시 해 주세요.';
+    btn.disabled = false; btn.textContent = '저장';
+  }
+});
+
+// ---------- 버튼 클릭 ----------
+let delArm = null;
+document.addEventListener('click', async e => {
+  const t = e.target.closest('button,img,video'); if (!t) return;
+  const d = t.dataset;
+  if (t.id === 'addBtn') { if (route === 'album' && DRIVE_URL) { window.open(DRIVE_URL, '_blank', 'noopener'); return; } return openForm(route === 'health' ? (HTABS.find(x => x[0] === healthTab) || HTABS[0])[2] : route === 'places' ? 'place' : 'diary'); }
+  if (t.id === 'openEm') { location.hash = 'emergency'; return; }
+  if (t.id === 'addMember' || d.addmember) return openForm('member');
+  if (d.add) return openForm(d.add === 'photo' ? 'diary' : d.add);
+  if (d.edit) { const p = posts.find(x => x.id === d.edit); return openForm(p.kind, p); }
+  if (d.editmember) return openForm('member', members.find(m => m.id === d.editmember));
+  if (d.del || d.delmember) {
+    const key = d.del || d.delmember;
+    if (delArm !== key) { delArm = key; t.textContent = '한 번 더 누르면 삭제'; t.classList.add('red'); return; }
+    delArm = null; t.disabled = true;
+    if (d.del) {
+      const p = posts.find(x => x.id === key);
+      const { error } = await sb.from('posts').delete().eq('id', key);
+      if (error) { status('삭제하지 못했어요: ' + error.message); t.disabled = false; return; }
+      const paths = (p?.media||[]).map(m => m.path); if (paths.length) await sb.storage.from('media').remove(paths);
+    } else {
+      const { error } = await sb.from('members').delete().eq('id', key);
+      if (error) { status('삭제하지 못했어요: ' + error.message); t.disabled = false; return; }
+    }
+    return loadAll();
+  }
+  if (d.hm) { healthM = d.hm; return renderHealth(); }
+  if (d.htab) { healthTab = d.htab; return renderHealth(); }
+  if (t.id === 'healthAdd') { const k = (HTABS.find(x => x[0] === healthTab) || HTABS[0])[2]; openForm(k); const sel = $('#f_member'); if (sel && healthM !== 'all') sel.value = healthM; return; }
+  if (d.addfor) { const [k, mid] = d.addfor.split(':'); openForm(k); const sel = $('#f_member'); if (sel) sel.value = mid; return; }
+  if (d.rate) {
+    const [pid, n] = d.rate.split(':'); const stars = Number(n);
+    const { error } = await sb.from('ratings').upsert({ id: pid + '_' + me.id, post_id: pid, rater_id: me.id, rater_name: myName, stars });
+    if (error) { status('별점을 저장하지 못했어요: ' + error.message); return; }
+    return loadAll();
+  }
+  if (d.pt) { placeT = d.pt; return renderPlaces(); }
+  if (d.emf) { emM = d.emf; return renderEmergency(); }
+  if (d.em) { emM = d.em; if (location.hash === '#emergency') renderEmergency(); else location.hash = 'emergency'; return; }
+  if (t.id === 'copyEm') { const m = members.find(x => x.id === emM); try { await navigator.clipboard.writeText(emText(m)); $('#copyMsg').textContent = '복사했어요. 문자나 카톡에 붙여 넣으세요.'; } catch { $('#copyMsg').textContent = '복사가 막혔어요. 화면을 직접 보여주세요.'; } return; }
+  if (t.id === 'fullEm') { try { await $('#ecard').requestFullscreen(); } catch {} return; }
+  if (d.v && !t.closest('dialog#viewer')) return openViewer(d.v);
+});
+
+// ---------- 크게 보기 ----------
+let vList = [], vIdx = 0;
+function openViewer(path) {
+  vList = []; for (const p of sortByDate(posts)) for (const m of p.media||[]) if (m.type !== 'pdf') vList.push(m);
+  vIdx = Math.max(0, vList.findIndex(m => m.path === path)); showV(); $('#viewer').showModal();
+}
+function showV() { const m = vList[vIdx]; if (!m) return; $('#vbox').innerHTML = m.type === 'video' ? `<video src="${esc(src(m))}" controls autoplay playsinline></video>` : `<img src="${esc(src(m))}" alt="">`; }
+$('#vClose').addEventListener('click', () => $('#viewer').close());
+$('#vPrev').addEventListener('click', () => { vIdx = (vIdx - 1 + vList.length) % vList.length; showV(); });
+$('#vNext').addEventListener('click', () => { vIdx = (vIdx + 1) % vList.length; showV(); });
+$('#viewer').addEventListener('keydown', e => { if (e.key === 'ArrowLeft') $('#vPrev').click(); if (e.key === 'ArrowRight') $('#vNext').click(); });
+$('#viewer').addEventListener('close', () => { $('#vbox').innerHTML = ''; });
+
+// ---------- 데이터 ----------
+async function signUrls() {
+  const need = [...new Set(posts.flatMap(p => (p.media||[]).map(m => m.path)))].filter(p => !urls[p]);
+  for (let i = 0; i < need.length; i += 100) {
+    const { data } = await sb.storage.from('media').createSignedUrls(need.slice(i, i + 100), 60 * 60 * 6);
+    for (const r of data || []) if (r.signedUrl) urls[r.path] = r.signedUrl;
+  }
+}
+async function loadAll() {
+  const [m, p, r] = await Promise.all([
+    sb.from('members').select('*').order('sort_order', { ascending: true, nullsFirst: false }).order('created_at', { ascending: true }),
+    sb.from('posts').select('*').order('created_at', { ascending: false }).limit(1000),
+    sb.from('ratings').select('*')
+  ]);
+  if (m.error || p.error) { status('불러오지 못했어요: ' + (m.error || p.error).message); return; }
+  status('');
+  members = m.data.slice().sort((a,b) => (a.sort_order ?? 1e9) - (b.sort_order ?? 1e9) || (a.created_at||'').localeCompare(b.created_at||'')); posts = p.data.map(fromRow).filter(x => KIND[x.kind]); ratings = r.error ? [] : r.data;
+  await signUrls();
+  render();
+}
+let channel = null, reloadT = null;
+function subscribe() {
+  if (channel) return;
+  const later = () => { clearTimeout(reloadT); reloadT = setTimeout(loadAll, 400); };
+  channel = sb.channel('family').on('postgres_changes', { event: '*', schema: 'public', table: 'posts' }, later)
+    .on('postgres_changes', { event: '*', schema: 'public', table: 'members' }, later)
+    .on('postgres_changes', { event: '*', schema: 'public', table: 'ratings' }, later).subscribe();
+}
+
+const greetTime = () => { const h = new Date().getHours(); return h < 11 ? '아침' : h < 17 ? '오후' : '저녁'; };
+const ME_KEY = 'familyHome.me';
+const remember = id => { try { localStorage.setItem(ME_KEY, id); } catch {} };
+const recalled = () => { try { return localStorage.getItem(ME_KEY) || ''; } catch { return ''; } };
+let myMember = '';
+function setMe(id) {
+  myMember = id; remember(id);
+  const m = members.find(x => x.id === id);
+  myName = m ? m.name : '';
+  $('#greet').textContent = myName ? `좋은 ${greetTime()}이에요, ${myName.slice(-2)}님` : '반가워요';
+  $('#switchMe').hidden = !myName;
+}
+function showScreen(which) { // 'who' | 'app'
+  const app = which === 'app';
+  $('#login').hidden = app; $('#app').hidden = !app; $('#nav').hidden = !app;
+  if (!app) $('#whoList').innerHTML = members.map(m => `<button type="button" data-pick="${esc(m.id)}">${esc(m.name)}<small>${esc(m.relation||'')}</small></button>`).join('') || '<p class="meta">등록된 가족이 없어요.</p>';
+}
+$('#whoList').addEventListener('click', e => {
+  const b = e.target.closest('[data-pick]'); if (!b) return;
+  setMe(b.dataset.pick); showScreen('app'); go();
+});
+$('#switchMe').addEventListener('click', () => showScreen('who'));
+
+// 이메일 없이: 휴대폰마다 익명 로그인 세션을 유지하고, 처음 한 번 고른 사람을 이 휴대폰에 기억
+(async () => {
+  let { data: { session } } = await sb.auth.getSession();
+  if (!session) {
+    const r = await sb.auth.signInAnonymously();
+    if (r.error) { status('접속하지 못했어요. 인터넷 연결을 확인해 주세요. (' + r.error.message + ')'); $('#app').hidden = false; return; }
+    session = r.data.session;
+  }
+  me = session.user;
+  await loadAll(); subscribe();
+  const saved = recalled();
+  if (!members.some(m => m.id === saved)) { showScreen('who'); return; }
+  setMe(saved); showScreen('app'); go();
+})();
+}
