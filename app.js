@@ -264,11 +264,12 @@ function openClaim(insId) {
       <button type="button" class="ghost" data-cl="pdf">📄 청구 묶음 PDF</button>
       ${url ? `<a class="btn" href="${esc(url)}" target="_blank" rel="noopener" style="background:var(--plum);color:#fff">${esc(ins.company || '보험사')} 청구하러 가기</a>` : ''}
       ${ins.fax ? `<span class="meta" style="align-self:center">팩스 청구: <b>${esc(ins.fax)}</b> (PDF를 팩스 앱으로 보내세요)</span>` : ''}
+      <a class="btn" style="background:#03c75a;color:#fff" href="https://m.search.naver.com/search.naver?query=%EB%84%A4%EC%9D%B4%EB%B2%84%ED%8E%98%EC%9D%B4+%EB%B3%B4%ED%97%98%EA%B8%88+%EC%B2%AD%EA%B5%AC" target="_blank" rel="noopener">N 네이버페이 보험금 청구</a>
       <a class="btn" style="background:var(--soft);color:var(--ink)" href="https://www.korea.kr/news/policyNewsView.do?newsId=148953772" target="_blank" rel="noopener">실손24 안내</a>
     </div>
     <p id="clMsg" class="meta" role="status" style="margin:6px 0 0"></p>
     <div class="row" style="justify-content:space-between;border-top:1px solid var(--line);padding-top:10px;margin-top:6px"><span class="meta">보험사에 청구했으면 기록해 두세요.</span><div class="row" style="gap:6px"><button type="button" class="ghost small" data-cl="mark" data-st="청구함">청구함</button><button type="button" class="ghost small" data-cl="mark" data-st="지급 완료">지급 완료</button></div></div>
-    <p class="meta" style="margin:8px 0 0;font-size:12px">보험사마다 접수는 각 보험사 앱·홈페이지에서 해요. 이 사이트는 청구에 쓸 내용과 서류를 모아 드려요. 동네 병원·약국은 '실손24' 앱으로 병원에서 서류를 바로 보내는 방법도 있어요.</p>`;
+    <p class="meta" style="margin:8px 0 0;font-size:12px">네이버페이 보험금 청구에서는 여러 보험사를 한곳에서 접수할 수 있어요. 서류 사진이나 청구 묶음 PDF를 먼저 휴대폰에 받아 두고 거기서 첨부하세요. 실손보험은 병원이 실손24로 보내 주면 서류가 필요 없어요.</p>`;
   const sel = () => [...d.querySelectorAll('.clist input:checked')].map(x => posts.find(p => p.id === x.value)).filter(Boolean);
   const upd = () => { $('#clText').value = claimText(ins, m, sel(), ($('#clAmt').value || '').replace(/\D/g, ''), $('#clMemo').value.trim()); };
   d.oninput = upd; d.onchange = upd;
