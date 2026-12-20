@@ -138,6 +138,21 @@ table.hist th{font-size:13px;color:var(--sub);background:var(--soft)}
 .memtitle{margin:22px 0 10px;display:flex;align-items:baseline;gap:8px}
 .memtitle span{font-size:14px;color:var(--sub)}
 footer{padding-block:12px 20px;color:var(--sub);font-size:13px}
+/* 가족 지도 */
+.mapbox{height:min(60vh,460px);border-radius:24px;overflow:hidden;box-shadow:var(--shadow);background:#eee4e6}
+.pinwrap{background:none;border:0}
+.pin{display:flex;align-items:center;gap:4px;transform:translateY(-4px);white-space:nowrap}
+.pin span{width:32px;height:32px;border-radius:50%;background:var(--c);display:grid;place-items:center;font-size:16px;box-shadow:0 4px 10px rgba(62,26,47,.3);border:2px solid #fff;position:relative}
+.pin span::after{content:'';position:absolute;left:50%;bottom:-7px;transform:translateX(-50%);border:6px solid transparent;border-top-color:#fff}
+.pin b{background:#fff;color:#3e1a2f;font:600 12px "Noto Sans KR",sans-serif;padding:3px 8px;border-radius:99px;box-shadow:0 2px 8px rgba(62,26,47,.18)}
+.geo{display:flex;flex-wrap:wrap;align-items:center;gap:8px;font-size:14px;color:var(--sub)}
+.geo b{color:var(--ink);font-weight:600}
+.checkdlg{border:0;border-radius:26px;padding:22px;max-width:360px;width:calc(100% - 32px);background:var(--card);color:var(--ink);box-shadow:0 20px 50px rgba(62,26,47,.25)}
+.checkdlg::backdrop{background:rgba(62,26,47,.35)}
+.checkgrid{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:14px}
+.checkgrid button{min-height:72px;border-radius:18px;background:var(--soft);color:var(--ink);font-size:16px}
+.tiles .tile:last-child:nth-child(odd){grid-column:1/-1}
+@media(min-width:760px){.tiles .tile:last-child:nth-child(odd){grid-column:auto}}
 /* 가족 캘린더 */
 .calbox{background:var(--card);border-radius:24px;padding:16px 16px 14px;box-shadow:var(--shadow);margin-top:16px}
 .calt{font-family:"Gowun Batang",serif;font-size:16px;min-width:92px;text-align:center}
@@ -237,6 +252,13 @@ i.ev{background:#d9789a}i.bd{background:#e0a24a}i.hp{background:#9a72b5}
   <div id="emCard"></div>
  </section>
 
+ <section id="v-map" hidden>
+  <div class="head"><div><h2>가족 지도</h2><p>맛집, 볼거리, 병원에서 "여기 체크"를 누르면 그 자리가 지도에 남아요. 실시간 위치 공유는 아니에요.</p></div><button type="button" id="checkHere">📍 여기 체크</button></div>
+  <div id="mapFilter" class="row chips" style="margin-bottom:12px"></div>
+  <div id="mapBox" class="mapbox"></div>
+  <p id="mapNote" class="meta" style="margin:8px 4px 0"></p>
+  <div id="mapList" class="feed" style="margin-top:16px"></div>
+ </section>
  <section id="v-places" hidden>
   <div class="head"><div><h2>맛집·볼거리</h2><p>누구나 추천하고, 가족마다 별점을 남겨요. 이름을 누르면 네이버지도로 바로 열려요.</p></div><button type="button" data-add="place">+ 장소 추천</button></div>
   <div id="placeFilter" class="row chips" style="margin-bottom:16px"></div>
@@ -271,6 +293,17 @@ i.ev{background:#d9789a}i.bd{background:#e0a24a}i.hp{background:#9a72b5}
  <div class="vbox" id="vbox"></div>
 </dialog>
 
+<dialog id="checkDlg" class="checkdlg" aria-labelledby="checkTitle">
+ <h2 id="checkTitle" style="font-size:20px">여기는 어떤 곳인가요?</h2>
+ <p class="meta">고른 메뉴에 위치가 같이 저장돼요.</p>
+ <div class="checkgrid">
+  <button type="button" data-checkas="맛집">🍽️ 맛집</button>
+  <button type="button" data-checkas="볼거리">🏞️ 볼거리</button>
+  <button type="button" data-checkas="병원">🏥 병원 (진료 기록)</button>
+  <button type="button" data-checkas="기타">📍 그냥 체크</button>
+ </div>
+ <button type="button" class="ghost" data-checkas="cancel" style="width:100%;margin-top:10px">취소</button>
+</dialog>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
 <script src="config.js"></script>
 <script src="banner.js"></script>

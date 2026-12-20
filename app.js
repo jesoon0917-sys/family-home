@@ -23,15 +23,16 @@ function makeDemoClient() {
   const FAM = [['박옥경','할머니','A','1950-03-20'],['장순조','아빠','O','1969-12-12'],['장미','고모','A','1973-07-17'],['정진성','고모부'],['장순제','삼촌','O','1985-09-17'],['장민지','큰조카'],['장현지','작은조카'],['태양이','할머니 강아지'],['똘이','아빠 강아지'],['다운이','고모 강아지']]; // 미리보기용 가족 (기록 내용은 모두 예시)
   const M = FAM.map(([n, r, bl = '', bd = null], i) => ({ id: 'm' + i, name: n, relation: r, sort_order: (i + 1) * 10, birth: bd, blood: bl, allergy: '', conditions: '', meds: '', doctor: '', contact: '', notice: '', created_at: iso(30 - i) }));
   const P = (kind, title, d, member_id, data, author) => ({ id: uid(), kind, title, date: dd(d), member_id, data, media: [], author_name: author, created_at: iso(d) });
-  const pl = P('place', '해운대 돼지국밥', 5, null, { ptype: '맛집', area: '부산 해운대구', desc: '수육 백반 추천 (예시)', link: '' }, '장민지');
+  const pl = P('place', '해운대 돼지국밥', 5, null, { ptype: '맛집', area: '부산 해운대구', desc: '수육 백반 추천 (예시)', link: '', geo: '35.163100,129.163600' }, '장민지');
   const db = { members: M, profiles: [{ id: 'demo', name: '장미' }], ratings: [
       { id: pl.id + '_a', post_id: pl.id, rater_id: 'a', rater_name: '장민지', stars: 5 },
       { id: pl.id + '_b', post_id: pl.id, rater_id: 'b', rater_name: '장순조', stars: 4 }],
     posts: [
     P('event', '가족 외식 (예시)', -4, null, { time: '오후 6시', where: '해운대', end: '', memo: '' }, '장미'),
     P('event', '제주도 여행 (예시)', -20, null, { time: '', where: '제주', end: dd(-23), memo: '' }, '장순조'),
+    P('checkin', '해운대 해수욕장 산책 (예시)', 6, null, { ctype: '볼거리', geo: '35.158700,129.160400', memo: '' }, '장민지'),
     P('notice', '설날 할머니 댁 모임 (예시)', 1, null, { body: '오전 11시까지 모여요. 음식은 각자 한 가지씩!', pin: '고정' }, '장미'),
-    P('health', '', 2, 'm1', { hospital: '예시정형외과', dept: '정형외과', doctorName: '김OO 원장', symptom: '오른쪽 무릎 통증', content: 'X-ray상 연골이 닳았다고 함', diagnosis: '무릎 관절염 (예시)', treatment: '소염제 2주', next: dd(-3), memo: '' }, '장미'),
+    P('health', '', 2, 'm1', { hospital: '예시정형외과', geo: '35.158700,129.159900', dept: '정형외과', doctorName: '김OO 원장', symptom: '오른쪽 무릎 통증', content: 'X-ray상 연골이 닳았다고 함', diagnosis: '무릎 관절염 (예시)', treatment: '소염제 2주', next: dd(-3), memo: '' }, '장미'),
     pl,
     P('diary', '제주도 가족여행 첫날 (예시)', 10, null, { where: '성산일출봉', desc: '새벽에 올라가서 해 뜨는 걸 봤어요.' }, '장순조'),
     P('history', '고혈압 진단 (예시)', 900, 'm1', { when: '2018년', htype: '질병', hospital: '예시내과', note: '혈압약 복용 중 (예시)' }, '장미'),
@@ -75,7 +76,7 @@ function makeDemoClient() {
   };
 }
 
-const KIND = {photo:'사진·영상', health:'진료 기록', place:'맛집·볼거리', diary:'우리 기록', notice:'공지사항', history:'과거 병력', insurance:'보험', event:'가족 일정'};
+const KIND = {photo:'사진·영상', health:'진료 기록', place:'맛집·볼거리', diary:'우리 기록', notice:'공지사항', history:'과거 병력', insurance:'보험', event:'가족 일정', checkin:'체크 포인트'};
 const FEED_KINDS = ['photo','health','place','diary','notice'];
 const FORM_KINDS = ['event','diary','place','health','history','insurance','notice']; // 사진·영상은 구글 드라이브 폴더로 올려요
 const DRIVE_ID = cfg.DRIVE_FOLDER_ID || '';
@@ -91,12 +92,15 @@ const INSURERS = [
  ['AIA생명','https://www.aia.co.kr'],['기타','']
 ];
 const insurerUrl = n => (INSURERS.find(x => x[0] === n) || [])[1] || '';
-const naverMap = p => safeUrl(p.link) && /naver/i.test(p.link) ? p.link : 'https://map.naver.com/p/search/' + encodeURIComponent([p.title, p.area].filter(Boolean).join(' '));
+const geoOf = p => { const m = String(p.geo || '').match(/^(-?\d+(?:\.\d+)?),(-?\d+(?:\.\d+)?)$/); return m ? [+m[1], +m[2]] : null; };
+const naverAt = (lat, lng, name) => 'https://map.naver.com/p/search/' + encodeURIComponent(name ? name : lat + ',' + lng) + '?c=' + lng + ',' + lat + ',16,0,0,0,dh';
+const naverMap = p => safeUrl(p.link) && /naver/i.test(p.link) ? p.link : geoOf(p) && !p.area ? naverAt(geoOf(p)[0], geoOf(p)[1], p.title || p.hospital) : 'https://map.naver.com/p/search/' + encodeURIComponent([p.title || p.hospital, p.area].filter(Boolean).join(' '));
 const F = {
+ checkin:[{k:'ctype',l:'종류',t:'select',opts:['기타','맛집','볼거리','병원']},{k:'title',l:'이름',req:1,ph:'예: 할머니 댁, 공원'},{k:'date',l:'날짜',t:'date',req:1},{k:'geo',l:'위치 (GPS 체크)',t:'geo'},{k:'memo',l:'메모',t:'area'}],
  event:[{k:'title',l:'일정',req:1,ph:'예: 할머니 생신 모임'},{k:'date',l:'날짜',t:'date',req:1},{k:'end',l:'끝나는 날 (여러 날이면)',t:'date'},{k:'time',l:'시간',ph:'예: 오후 6시'},{k:'member',l:'누구 일정 (선택)',t:'member'},{k:'where',l:'어디서',ph:'예: 할머니 댁'},{k:'memo',l:'메모',t:'area'}],
  photo:[{k:'title',l:'제목',req:1,ph:'예: 할머니 생신 잔치'},{k:'date',l:'날짜',t:'date'},{k:'desc',l:'설명',t:'area'},{k:'files',l:'사진·동영상 (여러 개 가능)',t:'files',accept:'image/*,video/*'}],
- health:[{k:'member',l:'누가',t:'member',req:1},{k:'date',l:'진료 날짜',t:'date',req:1},{k:'hospital',l:'병원 이름',req:1,ph:'예: 서울대병원'},{k:'dept',l:'진료과',ph:'예: 정형외과'},{k:'doctorName',l:'진료 의사',ph:'예: 김OO 교수'},{k:'symptom',l:'어디가 아팠나요',t:'area',ph:'증상, 언제부터'},{k:'content',l:'진료 내용',t:'area',ph:'의사 설명, 검사 결과'},{k:'diagnosis',l:'진단',ph:'의사가 말한 병명'},{k:'treatment',l:'처방·치료',t:'area',ph:'받은 약, 주사, 검사'},{k:'next',l:'다음 진료일',t:'date'},{k:'memo',l:'메모',t:'area'},{k:'files',l:'처방전·진단서·검사지 사진',t:'files',accept:'image/*,application/pdf'}],
- place:[{k:'ptype',l:'종류',t:'select',opts:PLACE_TYPES},{k:'title',l:'이름',req:1,ph:'가게나 장소 이름'},{k:'area',l:'위치',ph:'예: 부산 해운대구'},{k:'date',l:'다녀온 날',t:'date'},{k:'desc',l:'한 줄 평',t:'area',ph:'추천 메뉴, 꿀팁'},{k:'link',l:'네이버지도 링크 (비워 두면 이름·위치로 자동 검색)',t:'url',ph:'https://naver.me/...'},{k:'files',l:'사진',t:'files',accept:'image/*,video/*'}],
+ health:[{k:'member',l:'누가',t:'member',req:1},{k:'date',l:'진료 날짜',t:'date',req:1},{k:'hospital',l:'병원 이름',req:1,ph:'예: 서울대병원'},{k:'geo',l:'위치 (GPS 체크)',t:'geo'},{k:'dept',l:'진료과',ph:'예: 정형외과'},{k:'doctorName',l:'진료 의사',ph:'예: 김OO 교수'},{k:'symptom',l:'어디가 아팠나요',t:'area',ph:'증상, 언제부터'},{k:'content',l:'진료 내용',t:'area',ph:'의사 설명, 검사 결과'},{k:'diagnosis',l:'진단',ph:'의사가 말한 병명'},{k:'treatment',l:'처방·치료',t:'area',ph:'받은 약, 주사, 검사'},{k:'next',l:'다음 진료일',t:'date'},{k:'memo',l:'메모',t:'area'},{k:'files',l:'처방전·진단서·검사지 사진',t:'files',accept:'image/*,application/pdf'}],
+ place:[{k:'ptype',l:'종류',t:'select',opts:PLACE_TYPES},{k:'title',l:'이름',req:1,ph:'가게나 장소 이름'},{k:'area',l:'위치',ph:'예: 부산 해운대구'},{k:'date',l:'다녀온 날',t:'date'},{k:'desc',l:'한 줄 평',t:'area',ph:'추천 메뉴, 꿀팁'},{k:'link',l:'네이버지도 링크 (비워 두면 이름·위치로 자동 검색)',t:'url',ph:'https://naver.me/...'},{k:'geo',l:'위치 (GPS 체크)',t:'geo'},{k:'files',l:'사진',t:'files',accept:'image/*,video/*'}],
  diary:[{k:'date',l:'날짜',t:'date',req:1},{k:'title',l:'제목',req:1,ph:'예: 제주도 가족여행 첫날'},{k:'where',l:'어디서'},{k:'desc',l:'무엇을 했나요',t:'area'},{k:'files',l:'사진·동영상',t:'files',accept:'image/*,video/*'}],
  notice:[{k:'title',l:'제목',req:1,ph:'예: 1월 1일 할머니 댁 모임'},{k:'body',l:'내용',t:'area'},{k:'pin',l:'첫 화면 맨 위에 고정',t:'select',opts:['고정','고정 안 함']}],
  history:[{k:'member',l:'누구',t:'member',req:1},{k:'when',l:'언제',ph:'예: 2019년 3월'},{k:'htype',l:'종류',t:'select',opts:['질병','수술','입원','검사','예방접종','기타']},{k:'title',l:'병명·내용',req:1,ph:'예: 맹장 수술'},{k:'hospital',l:'병원'},{k:'note',l:'메모',t:'area'}],
@@ -149,7 +153,8 @@ const ICON = {
   photo:'<rect x="3" y="5" width="18" height="14" rx="3"/><circle cx="9" cy="11" r="2"/><path d="m21 17-5-5-8 7"/>',
   health:'<path d="M12 21s-7-4.5-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 11c0 5.5-7 10-7 10z"/>',
   place:'<path d="M7 3v8a3 3 0 0 0 6 0V3M10 3v18M17 3c-2 2-2 6 0 8v10"/>',
-  diary:'<path d="M5 4h11l3 3v13H5z"/><path d="M9 10h6M9 14h6"/>'
+  diary:'<path d="M5 4h11l3 3v13H5z"/><path d="M9 10h6M9 14h6"/>',
+  map:'<path d="M12 21s-6-5.6-6-11a6 6 0 0 1 12 0c0 5.4-6 11-6 11z"/><circle cx="12" cy="10" r="2.2"/>'
 };
 function renderNotices() {
   const list = posts.filter(p => p.kind === 'notice').sort((a,b) => (a.pin === '고정' ? 0 : 1) - (b.pin === '고정' ? 0 : 1) || (b.created_at||'').localeCompare(a.created_at||'')).slice(0, 3);
@@ -191,6 +196,86 @@ function renderCalendar() {
     <div class="cday"><div class="row" style="justify-content:space-between"><b>${+sm}월 ${+sd}일</b><button type="button" class="ghost small" data-addevent="${calSel}">+ 일정 추가</button></div>
     ${sel.length ? sel.map(x => `<div class="crow"><i class="${x.c}"></i><div style="flex:1"><b>${esc(x.t)}</b>${x.s ? `<span class="meta"> ${esc(x.s)}</span>` : ''}</div>${x.id ? `<button type="button" class="ghost small" data-edit="${esc(x.id)}">수정</button>` : ''}</div>`).join('') : '<p class="meta" style="margin:0">일정이 없어요.</p>'}</div>`;
 }
+
+// ---- 가족 지도 (네이버 지도, 키가 없으면 오픈스트리트맵으로 임시 표시) ----
+const MAP_CATS = [['all','전체'],['맛집','맛집'],['볼거리','볼거리'],['병원','병원'],['기타','기타']];
+let mapCat = 'all', mapObj = null, mapKind = '', mapMarkers = [], mapLoading = null;
+const catOf = p => p.kind === 'health' ? '병원' : p.kind === 'checkin' ? (p.ctype || '기타') : ['맛집','카페'].includes(p.ptype) ? '맛집' : ['볼거리','여행지','숙소'].includes(p.ptype) ? '볼거리' : '기타';
+const CAT_COLOR = {맛집:'#d9789a', 볼거리:'#5a8fb8', 병원:'#8a5fb0', 기타:'#c99a3e'};
+const CAT_EMOJI = {맛집:'🍽️', 볼거리:'🏞️', 병원:'🏥', 기타:'📍'};
+const mapPoints = () => posts.filter(p => ['place','health','checkin'].includes(p.kind) && geoOf(p)).map(p => ({ p, ll: geoOf(p), cat: catOf(p), name: p.kind === 'health' ? (p.hospital || '병원') + ' · ' + memberName(p.member) : p.title }));
+const loadScript = src => new Promise((ok, no) => { const s = document.createElement('script'); s.src = src; s.onload = ok; s.onerror = no; document.head.appendChild(s); });
+function loadMapLib() {
+  if (mapLoading) return mapLoading;
+  const key = cfg.NAVER_MAP_CLIENT_ID;
+  mapLoading = (async () => {
+    if (key) {
+      try {
+        window.navermap_authFailure = () => { $('#mapNote').textContent = '네이버 지도 키 인증에 실패했어요. 네이버 클라우드에서 Web 서비스 URL에 이 주소를 등록했는지 확인해 주세요.'; };
+        await loadScript('https://oapi.map.naver.com/openapi/v3/maps.js?ncpKeyId=' + encodeURIComponent(key));
+        if (window.naver?.maps) return 'naver';
+      } catch (e) {}
+    }
+    const css = document.createElement('link'); css.rel = 'stylesheet'; css.href = 'vendor/leaflet/leaflet.css'; document.head.appendChild(css);
+    await loadScript('vendor/leaflet/leaflet.js');
+    return 'leaflet';
+  })();
+  return mapLoading;
+}
+async function renderMap() {
+  chips($('#mapFilter'), MAP_CATS, mapCat, 'mcat');
+  const pts = mapPoints().filter(x => mapCat === 'all' || x.cat === mapCat);
+  $('#mapList').innerHTML = pts.length ? sortByDate(pts.map(x => Object.assign(x.p, { _x: x }))).map(p => { const x = p._x; return `<div class="item"><div class="ph" style="background:${CAT_COLOR[x.cat]}22">${CAT_EMOJI[x.cat]}</div>
+    <div style="flex:1"><span class="tag">${esc(x.cat)}</span><h3 style="margin-top:6px">${esc(x.name)}</h3><p class="meta">${esc(fmtDate(p.date))}${by(p)}</p>
+    <div class="row" style="margin-top:6px"><button type="button" class="ghost small" data-mapgo="${esc(p.id)}">지도에서 보기</button><a class="naver" href="${esc(naverAt(x.ll[0], x.ll[1], x.name.split(' · ')[0]))}" target="_blank" rel="noopener">N 네이버지도</a></div></div></div>`; }).join('')
+    : emptyBox('아직 체크 포인트가 없어요', '맛집이나 병원에서 "여기 체크"를 누르면 위치가 남아요.', 'checkin');
+  const el = $('#mapBox');
+  try { mapKind = await loadMapLib(); } catch (e) { el.innerHTML = '<p class="meta" style="padding:20px">지도를 불러오지 못했어요. 인터넷 연결을 확인해 주세요.</p>'; return; }
+  if (route !== 'map') return;
+  $('#mapNote').textContent = mapKind === 'naver' ? '' : '지금은 임시 지도예요. config.js에 네이버 지도 키를 넣으면 네이버 지도로 바뀌어요. 각 장소의 "N 네이버지도"는 지금도 네이버로 열려요.';
+  const center = pts[0]?.ll || [37.5665, 126.978];
+  if (!mapObj) {
+    if (mapKind === 'naver') mapObj = new naver.maps.Map(el, { center: new naver.maps.LatLng(center[0], center[1]), zoom: 13 });
+    else { mapObj = L.map(el).setView(center, 13); L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', { maxZoom: 19, attribution: '&copy; OpenStreetMap' }).addTo(mapObj); }
+  } else if (mapKind === 'leaflet') setTimeout(() => mapObj.invalidateSize(), 50);
+  mapMarkers.forEach(m => mapKind === 'naver' ? m.setMap(null) : m.remove()); mapMarkers = [];
+  const pin = x => `<div class="pin" style="--c:${CAT_COLOR[x.cat]}"><span>${CAT_EMOJI[x.cat]}</span><b>${esc(x.name.split(' · ')[0])}</b></div>`;
+  for (const x of pts) {
+    if (mapKind === 'naver') {
+      const mk = new naver.maps.Marker({ position: new naver.maps.LatLng(x.ll[0], x.ll[1]), map: mapObj, icon: { content: pin(x), anchor: new naver.maps.Point(16, 40) } });
+      naver.maps.Event.addListener(mk, 'click', () => window.open(naverAt(x.ll[0], x.ll[1], x.name.split(' · ')[0]), '_blank', 'noopener'));
+      mk._id = x.p.id; mapMarkers.push(mk);
+    } else {
+      const mk = L.marker(x.ll, { icon: L.divIcon({ html: pin(x), className: 'pinwrap', iconSize: null, iconAnchor: [16, 40] }) }).addTo(mapObj)
+        .bindPopup(`<b>${esc(x.name)}</b><br>${esc(fmtDate(x.p.date))}<br><a href="${esc(naverAt(x.ll[0], x.ll[1], x.name.split(' · ')[0]))}" target="_blank" rel="noopener">네이버지도에서 열기</a>`);
+      mk._id = x.p.id; mapMarkers.push(mk);
+    }
+  }
+  if (pts.length > 1) {
+    if (mapKind === 'naver') { const b = new naver.maps.LatLngBounds(); pts.forEach(x => b.extend(new naver.maps.LatLng(x.ll[0], x.ll[1]))); mapObj.fitBounds(b, { top: 40, right: 40, bottom: 40, left: 40 }); }
+    else mapObj.fitBounds(pts.map(x => x.ll), { padding: [40, 40] });
+  } else if (pts.length === 1) mapKind === 'naver' ? mapObj.setCenter(new naver.maps.LatLng(center[0], center[1])) : mapObj.setView(center, 15);
+}
+function mapFocus(id) {
+  const x = mapPoints().find(v => v.p.id === id); if (!x || !mapObj) return;
+  $('#mapBox').scrollIntoView({ behavior: 'smooth', block: 'center' });
+  if (mapKind === 'naver') { mapObj.setCenter(new naver.maps.LatLng(x.ll[0], x.ll[1])); mapObj.setZoom(16); }
+  else { mapObj.setView(x.ll, 16); mapMarkers.find(m => m._id === id)?.openPopup(); }
+}
+function getGPS() {
+  return new Promise((ok, no) => {
+    if (!navigator.geolocation) return no(new Error('이 브라우저는 위치 기능을 지원하지 않아요.'));
+    navigator.geolocation.getCurrentPosition(p => ok(p.coords.latitude.toFixed(6) + ',' + p.coords.longitude.toFixed(6)),
+      e => no(new Error(e.code === 1 ? '위치 권한이 꺼져 있어요. 브라우저 주소창의 자물쇠를 눌러 위치를 허용해 주세요.' : '위치를 찾지 못했어요. 잠시 뒤 다시 눌러 주세요.')),
+      { enableHighAccuracy: true, timeout: 15000, maximumAge: 30000 });
+  });
+}
+async function checkHere(btn) {
+  const old = btn.textContent; btn.disabled = true; btn.textContent = '위치 찾는 중…';
+  try { const geo = await getGPS(); $('#checkDlg').dataset.geo = geo; $('#checkDlg').showModal(); }
+  catch (e) { alert(e.message); }
+  finally { btn.disabled = false; btn.textContent = old; }
+}
 function renderHome() {
   renderNotices();
   renderCalendar();
@@ -205,7 +290,8 @@ function renderHome() {
     ['#album', 'photo', '#fbe3e3', '사진·영상', '구글 드라이브 앨범'],
     ['#health', 'health', '#efe1f0', '건강·병원', nextVisit ? md(nextVisit.next) + ' ' + memberName(nextVisit.member) + ' 진료' : '기록 ' + cnt('health') + '건'],
     ['#places', 'place', '#f8ead9', '맛집·볼거리', '추천 ' + cnt('place') + '곳'],
-    ['#diary', 'diary', '#e3ebf2', '우리 기록', lastDiary ? lastDiary.title : '첫 기록을 남겨 보세요']
+    ['#diary', 'diary', '#e3ebf2', '우리 기록', lastDiary ? lastDiary.title : '첫 기록을 남겨 보세요'],
+    ['#map', 'map', '#e2efe6', '가족 지도', '체크 포인트 ' + mapPoints().length + '곳']
   ];
   $('#tiles').innerHTML = tiles.map(([h,k,bg,l,sub]) => `<a class="tile" href="${h}"><span class="ic" style="background:${bg}"><svg viewBox="0 0 24 24" aria-hidden="true">${ICON[k]}</svg></span><span><b>${l}</b><span class="meta">${esc(sub)}</span></span></a>`).join('');
   const recent = sortByDate(posts.filter(p => FEED_KINDS.includes(p.kind) && p.kind !== 'notice')).slice(0, 6);
@@ -336,7 +422,7 @@ function renderFamily() {
     <div class="row" style="margin-top:auto;padding-top:8px"><button type="button" class="red small" data-em="${esc(m.id)}">응급 카드</button><button type="button" class="ghost small" data-editmember="${esc(m.id)}">수정</button><button type="button" class="ghost small" data-delmember="${esc(m.id)}">삭제</button></div></div></article>`).join('')
     : `<div class="empty"><h3>등록된 가족이 없어요</h3><p>가족 한 명씩 이름과 건강 정보를 적어 주세요.</p><button type="button" data-addmember="1">가족 추가</button></div>`;
 }
-const R = {home:renderHome, album:renderAlbum, health:renderHealth, emergency:renderEmergency, places:renderPlaces, diary:renderDiary, family:renderFamily};
+const R = {map:renderMap, home:renderHome, album:renderAlbum, health:renderHealth, emergency:renderEmergency, places:renderPlaces, diary:renderDiary, family:renderFamily};
 function render() {
   if (!me) return;
   for (const k in R) $('#v-' + k).hidden = k !== route;
@@ -353,14 +439,15 @@ function fieldHtml(f, val) {
   if (f.t === 'area') return `<label for="${id}">${f.l}${r}<textarea id="${id}" placeholder="${esc(f.ph||'')}"${req}>${esc(val)}</textarea></label>`;
   if (f.t === 'select') return `<label for="${id}">${f.l}${r}<select id="${id}">${f.opts.map(o => `<option value="${esc(o)}"${o===val?' selected':''}>${esc(o||'선택 안 함')}</option>`).join('')}</select></label>`;
   if (f.t === 'member') return `<label for="${id}">${f.l}${r}<select id="${id}"${req}><option value="">가족 선택</option>${members.map(m => `<option value="${esc(m.id)}"${m.id===val?' selected':''}>${esc(m.name)}</option>`).join('')}</select></label>${members.length ? '' : '<p class="err">먼저 "가족" 메뉴에서 가족을 등록해 주세요.</p>'}`;
+  if (f.t === 'geo') return `<div class="geo"><span>${f.l}</span><input type="hidden" id="${id}" value="${esc(val)}"><b id="geoTxt">${val ? '📍 저장됨' : '아직 없음'}</b><button type="button" class="ghost small" data-geonow="1">지금 위치 넣기</button>${val ? '<button type="button" class="ghost small" data-geoclear="1">빼기</button>' : ''}</div>`;
   if (f.t === 'birth') return `<label for="${id}">${f.l}${r}<input id="${id}" type="text" inputmode="numeric" autocomplete="bday" maxlength="10" placeholder="${esc(f.ph||'')}" value="${esc(String(val||'').replace(/-/g,''))}"${req}></label>`;
   const type = f.t === 'date' ? 'date' : f.t === 'url' ? 'url' : 'text';
   return `<label for="${id}">${f.l}${r}<input id="${id}" type="${type}" value="${esc(val)}" placeholder="${esc(f.ph||'')}"${req}></label>`;
 }
-let prefillDate = '';
+let prefillDate = '', prefill = {};
 function drawFields(data) {
   const d = {...(data||{})};
-  if (!data && curKind !== 'member') { d.date = prefillDate || today(); prefillDate = ''; }
+  if (!data && curKind !== 'member') { d.date = prefillDate || today(); prefillDate = ''; Object.assign(d, prefill); prefill = {}; }
   $('#fields').innerHTML = F[curKind].map(f => fieldHtml(f, d[f.k] ?? '')).join('');
   drawKeep();
 }
@@ -445,6 +532,15 @@ document.addEventListener('click', async e => {
   if (t.id === 'addMember' || d.addmember) return openForm('member');
   if (d.cal) { calM += +d.cal; if (calM < 0) { calM = 11; calY--; } if (calM > 11) { calM = 0; calY++; } return renderCalendar(); }
   if (d.day) { calSel = d.day; return renderCalendar(); }
+  if (d.mcat) { mapCat = d.mcat; return renderMap(); }
+  if (d.mapgo) return mapFocus(d.mapgo);
+  if (t.id === 'checkHere') return checkHere(t);
+  if (d.checkas) { const geo = $('#checkDlg').dataset.geo; $('#checkDlg').close(); if (d.checkas === 'cancel') return;
+    if (d.checkas === '맛집' || d.checkas === '볼거리') { prefill = { geo, ptype: d.checkas }; return openForm('place'); }
+    if (d.checkas === '병원') { prefill = { geo }; return openForm('health'); }
+    prefill = { geo, ctype: '기타' }; return openForm('checkin'); }
+  if (d.geonow) { const b = t; b.disabled = true; b.textContent = '찾는 중…'; try { $('#f_geo').value = await getGPS(); $('#geoTxt').textContent = '📍 지금 위치 저장됨'; } catch (err) { $('#formErr').textContent = err.message; } b.disabled = false; b.textContent = '지금 위치 넣기'; return; }
+  if (d.geoclear) { $('#f_geo').value = ''; $('#geoTxt').textContent = '아직 없음'; t.remove(); return; }
   if (d.addevent) { prefillDate = d.addevent; return openForm('event'); }
   if (d.add) return openForm(d.add === 'photo' ? 'diary' : d.add);
   if (d.edit) { const p = posts.find(x => x.id === d.edit); return openForm(p.kind, p); }

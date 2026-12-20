@@ -11,5 +11,7 @@ window.FAMILY_CONFIG = {
   MAX_VIDEO_MB: 50,
   // 첫 화면 슬라이드 배너 사진 (banner 폴더에 넣은 파일). 비워 두면 연한 분홍 예시 슬라이드가 나와요.
   // 예: { src: 'banner/01.jpg', caption: '할머니 생신' }
-  BANNER_PHOTOS: []
+  BANNER_PHOTOS: [],
+  // 가족 지도용 네이버 지도 키 (네이버 클라우드 Maps > Application의 Client ID). 비워 두면 임시 지도(오픈스트리트맵)로 보여요.
+  NAVER_MAP_CLIENT_ID: ''
 };
