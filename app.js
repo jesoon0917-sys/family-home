@@ -209,6 +209,41 @@ function claimText(ins, m, visits, amount, memo) {
   L.push('', '필요 서류: 진료비 영수증, 진료비 세부내역서 (통원 3만~10만원 초과 시 처방전·진단서 등은 보험사 안내 확인)');
   return L.join('\n');
 }
+
+async function buildClaimPdf(text, media, name) {
+  if (!window.PDFLib) await loadScript('vendor/pdf-lib/pdf-lib.min.js');
+  const { PDFDocument } = PDFLib, doc = await PDFDocument.create(), A4 = [595.28, 841.89];
+  // 1쪽: 청구 내용 (한글 글꼴 문제 없이 그림으로 그려 넣어요)
+  const c = document.createElement('canvas'); c.width = 1240; c.height = 1754; const x = c.getContext('2d');
+  x.fillStyle = '#fff'; x.fillRect(0, 0, c.width, c.height);
+  x.fillStyle = '#6d3355'; x.fillRect(0, 0, c.width, 14);
+  x.fillStyle = '#3e1a2f'; x.font = '700 52px "Noto Sans KR",sans-serif'; x.fillText('보험금 청구 서류', 90, 140);
+  x.font = '400 26px "Noto Sans KR",sans-serif'; x.fillStyle = '#8a6a78'; x.fillText('우리 가족 홈에서 정리 · ' + fmtDate(today()) + ' · 첨부 ' + media.length + '건', 90, 190);
+  x.fillStyle = '#3e1a2f'; x.font = '400 30px "Noto Sans KR",sans-serif';
+  let y = 270; const maxW = c.width - 180;
+  for (const raw of text.split('\n').slice(1)) {
+    let line = '';
+    for (const ch of raw) { if (x.measureText(line + ch).width > maxW) { x.fillText(line, 90, y); y += 46; line = '   '; } line += ch; }
+    x.fillText(line, 90, y); y += raw ? 46 : 26; if (y > c.height - 80) break;
+  }
+  const first = await doc.embedJpg(await (await new Promise(r => c.toBlob(r, 'image/jpeg', 0.92))).arrayBuffer());
+  doc.addPage(A4).drawImage(first, { x: 0, y: 0, width: A4[0], height: A4[1] });
+  // 첨부 서류
+  for (const m of media) {
+    try {
+      const buf = await (await fetch(src(m))).arrayBuffer();
+      if (m.type === 'pdf') { const src2 = await PDFDocument.load(buf, { ignoreEncryption: true }); (await doc.copyPages(src2, src2.getPageIndices())).forEach(p => doc.addPage(p)); continue; }
+      let img; const head = new Uint8Array(buf.slice(0, 4));
+      if (head[0] === 0x89 && head[1] === 0x50) img = await doc.embedPng(buf);
+      else if (head[0] === 0xff && head[1] === 0xd8) img = await doc.embedJpg(buf);
+      else { const bm = await createImageBitmap(new Blob([buf])); const cc = document.createElement('canvas'); cc.width = bm.width; cc.height = bm.height; cc.getContext('2d').drawImage(bm, 0, 0); img = await doc.embedJpg(await (await new Promise(r => cc.toBlob(r, 'image/jpeg', 0.9))).arrayBuffer()); }
+      const pg = doc.addPage(A4), s = Math.min((A4[0] - 40) / img.width, (A4[1] - 40) / img.height);
+      pg.drawImage(img, { x: (A4[0] - img.width * s) / 2, y: (A4[1] - img.height * s) / 2, width: img.width * s, height: img.height * s });
+    } catch (e) { console.warn('첨부 실패', e); }
+  }
+  const bytes = await doc.save();
+  return new File([bytes], `${name}-보험청구-${today()}.pdf`, { type: 'application/pdf' });
+}
 function openClaim(insId) {
   const ins = posts.find(p => p.id === insId); if (!ins) return;
   const m = members.find(x => x.id === ins.member) || { name: memberName(ins.member) };
@@ -226,6 +261,7 @@ function openClaim(insId) {
     <div class="row" style="gap:8px;margin-top:8px">
       <button type="button" data-cl="copy">내용 복사</button>
       <button type="button" class="ghost" data-cl="share">서류 사진 보내기</button>
+      <button type="button" class="ghost" data-cl="pdf">📄 청구 묶음 PDF</button>
       ${url ? `<a class="btn" href="${esc(url)}" target="_blank" rel="noopener" style="background:var(--plum);color:#fff">${esc(ins.company || '보험사')} 청구하러 가기</a>` : ''}
       <a class="btn" style="background:var(--soft);color:var(--ink)" href="https://www.korea.kr/news/policyNewsView.do?newsId=148953772" target="_blank" rel="noopener">실손24 안내</a>
     </div>
@@ -248,6 +284,16 @@ function openClaim(insId) {
         if (navigator.canShare && navigator.canShare({ files })) { await navigator.share({ files, title: m.name + ' 청구 서류', text: $('#clText').value }); msg.textContent = '보냈어요.'; }
         else { files.forEach(f => { const a2 = document.createElement('a'); a2.href = URL.createObjectURL(f); a2.download = f.name; a2.click(); }); msg.textContent = '이 브라우저는 바로 보내기가 안 돼서 서류를 내려받았어요.'; }
       } catch (err) { msg.textContent = err.name === 'AbortError' ? '' : '서류를 가져오지 못했어요.'; }
+    }
+    if (k === 'pdf') {
+      const media = sel().flatMap(p => (p.media || []).filter(x => x.type === 'image' || x.type === 'pdf'));
+      msg.textContent = 'PDF 만드는 중…'; b.disabled = true;
+      try {
+        const f = await buildClaimPdf($('#clText').value, media, m.name);
+        if (navigator.canShare && navigator.canShare({ files: [f] })) { try { await navigator.share({ files: [f], title: f.name }); msg.textContent = '보냈어요. 보험사 앱의 서류 첨부나 팩스 앱으로 보내면 돼요.'; } catch (err) { if (err.name !== 'AbortError') throw err; msg.textContent = ''; } }
+        else { const a2 = document.createElement('a'); a2.href = URL.createObjectURL(f); a2.download = f.name; a2.click(); msg.textContent = 'PDF를 내려받았어요 (' + (media.length + 1) + '쪽 이상). 보험사 앱이나 홈페이지에 첨부하세요.'; }
+      } catch (err) { msg.textContent = 'PDF를 만들지 못했어요.'; }
+      b.disabled = false; return;
     }
     if (k === 'mark') {
       const list = sel(); if (!list.length) { msg.textContent = '청구한 진료를 먼저 골라 주세요.'; return; }
