@@ -34,7 +34,7 @@ function makeDemoClient() {
     P('notice', '설날 할머니 댁 모임 (예시)', 1, null, { body: '오전 11시까지 모여요. 음식은 각자 한 가지씩!', pin: '고정' }, '장미'),
     P('health', '', 2, 'm1', { hospital: '예시정형외과', geo: '35.158700,129.159900', dept: '정형외과', doctorName: '김OO 원장', symptom: '오른쪽 무릎 통증', content: 'X-ray상 연골이 닳았다고 함', diagnosis: '무릎 관절염 (예시)', treatment: '소염제 2주', next: dd(-3), memo: '' }, '장미'),
     pl,
-    P('diary', '제주도 가족여행 첫날 (예시)', 10, null, { where: '성산일출봉', desc: '새벽에 올라가서 해 뜨는 걸 봤어요.', weather: { code: 3, tmax: 12, tmin: 7, rain: 0, place: '' } }, '장순조'),
+    Object.assign(P('diary', '제주도 가족여행 첫날 (예시)', 10, null, { where: '성산일출봉', layout: '뉴스레터', desc: '새벽 다섯 시에 일어나 성산일출봉에 올랐어요. 바람이 차가웠지만 다 같이 손잡고 올라가니 금방이었어요.\n\n점심에는 바닷가를 걸었어요. 민지랑 현지가 파도 쫓아다니느라 신발이 다 젖었어요.\n\n숙소 앞 꽃길에서 할머니가 제일 예쁘다고 하셨어요. 내년에도 꼭 다시 오기로 약속!', weather: { code: 3, tmax: 12, tmin: 7, rain: 0, place: '' } }, '장순조'), { media: [{ path: 'demo/1.svg', type: 'image' }, { path: 'demo/2.svg', type: 'image' }, { path: 'demo/3.svg', type: 'image' }] }),
     P('history', '고혈압 진단 (예시)', 900, 'm1', { when: '2018년', htype: '질병', hospital: '예시내과', note: '혈압약 복용 중 (예시)' }, '장미'),
     P('insurance', '국민건강보험 (예시)', 3, 'm1', { company: '국민건강보험공단', policyNo: '', phone: '1577-1000', claimUrl: '', memo: '' }, '장미')
   ] };
@@ -64,7 +64,7 @@ function makeDemoClient() {
     storage: { from: () => ({
       upload: async (path, f) => { files[path] = URL.createObjectURL(f); return { error: null }; },
       remove: async () => ({ error: null }),
-      createSignedUrls: async (paths) => ({ data: paths.map(p => ({ path: p, signedUrl: files[p] || '' })) })
+      createSignedUrls: async (paths) => ({ data: paths.map(p => ({ path: p, signedUrl: files[p] || (p.startsWith('demo/') ? p : '') })) })
     }) },
     auth: {
       getSession: async () => ({ data: { session: { user: { id: 'demo' } } } }),
@@ -101,7 +101,7 @@ const F = {
  photo:[{k:'title',l:'제목',req:1,ph:'예: 할머니 생신 잔치'},{k:'date',l:'날짜',t:'date'},{k:'desc',l:'설명',t:'area'},{k:'files',l:'사진·동영상 (여러 개 가능)',t:'files',accept:'image/*,video/*'}],
  health:[{k:'member',l:'누가',t:'member',req:1},{k:'date',l:'진료 날짜',t:'date',req:1},{k:'hospital',l:'병원 이름',req:1,ph:'예: 서울대병원'},{k:'geo',l:'위치 (GPS 체크)',t:'geo'},{k:'dept',l:'진료과',ph:'예: 정형외과'},{k:'doctorName',l:'진료 의사',ph:'예: 김OO 교수'},{k:'symptom',l:'어디가 아팠나요',t:'area',ph:'증상, 언제부터'},{k:'content',l:'진료 내용',t:'area',ph:'의사 설명, 검사 결과'},{k:'diagnosis',l:'진단',ph:'의사가 말한 병명'},{k:'treatment',l:'처방·치료',t:'area',ph:'받은 약, 주사, 검사'},{k:'next',l:'다음 진료일',t:'date'},{k:'memo',l:'메모',t:'area'},{k:'files',l:'처방전·진단서·검사지 사진',t:'files',accept:'image/*,application/pdf'}],
  place:[{k:'ptype',l:'종류',t:'select',opts:PLACE_TYPES},{k:'title',l:'이름',req:1,ph:'가게나 장소 이름'},{k:'area',l:'위치',ph:'예: 부산 해운대구'},{k:'date',l:'다녀온 날',t:'date'},{k:'desc',l:'한 줄 평',t:'area',ph:'추천 메뉴, 꿀팁'},{k:'link',l:'네이버지도 링크 (비워 두면 이름·위치로 자동 검색)',t:'url',ph:'https://naver.me/...'},{k:'geo',l:'위치 (GPS 체크)',t:'geo'},{k:'files',l:'사진',t:'files',accept:'image/*,video/*'}],
- diary:[{k:'date',l:'날짜',t:'date',req:1},{k:'title',l:'제목',req:1,ph:'예: 제주도 가족여행 첫날'},{k:'where',l:'어디서',ph:'예: 제주 서귀포'},{k:'geo',l:'위치 (GPS 체크)',t:'geo'},{k:'desc',l:'무엇을 했나요',t:'area'},{k:'files',l:'사진·동영상',t:'files',accept:'image/*,video/*'}],
+ diary:[{k:'date',l:'날짜',t:'date',req:1},{k:'title',l:'제목',req:1,ph:'예: 제주도 가족여행 첫날'},{k:'where',l:'어디서',ph:'예: 제주 서귀포'},{k:'geo',l:'위치 (GPS 체크)',t:'geo'},{k:'desc',l:'무엇을 했나요',t:'area'},{k:'files',l:'사진·동영상',t:'files',accept:'image/*,video/*'},{k:'layout',l:'글 모양',t:'layout'}],
  notice:[{k:'title',l:'제목',req:1,ph:'예: 1월 1일 할머니 댁 모임'},{k:'body',l:'내용',t:'area'},{k:'pin',l:'첫 화면 맨 위에 고정',t:'select',opts:['고정','고정 안 함']}],
  history:[{k:'member',l:'누구',t:'member',req:1},{k:'when',l:'언제',ph:'예: 2019년 3월'},{k:'htype',l:'종류',t:'select',opts:['질병','수술','입원','검사','예방접종','기타']},{k:'title',l:'병명·내용',req:1,ph:'예: 맹장 수술'},{k:'hospital',l:'병원'},{k:'note',l:'메모',t:'area'}],
  insurance:[{k:'member',l:'누구 보험',t:'member',req:1},{k:'company',l:'보험사',t:'select',opts:INSURERS.map(x => x[0])},{k:'title',l:'상품명',req:1,ph:'예: 무배당 실손의료비보험'},{k:'policyNo',l:'증권번호 (선택)'},{k:'phone',l:'보험사 전화'},{k:'claimUrl',l:'보험 청구 페이지 주소 (선택, 없으면 보험사 홈페이지)',t:'url'},{k:'memo',l:'보장 내용 메모',t:'area'},{k:'files',l:'약관·증권 (PDF, 사진)',t:'files',accept:'application/pdf,image/*'}],
@@ -441,13 +441,28 @@ function renderPlaces() {
     ${rateBox(p)}
     ${(p.media||[]).length > 1 ? `<div class="thumbs">${mediaHtml(p.media.filter(m => m !== firstImage(p)))}</div>` : ''}${actions(p)}</div></article>`).join('') : emptyBox('추천 장소가 없어요', '맛있게 먹은 집, 좋았던 여행지를 가족에게 알려 주세요.', 'place');
 }
+
+// 사진과 글 배치: 뉴스레터형(사진 옆에 글, 좌우 번갈아) / 블로그형(사진 아래 글)
+function storyHtml(p) {
+  const media = (p.media || []).filter(m => m.type !== 'pdf');
+  const paras = String(p.desc || '').split(/\n\s*\n/).map(s => s.trim()).filter(Boolean);
+  if (!media.length) return paras.length ? `<div style="white-space:pre-wrap">${esc(p.desc)}</div>` : '';
+  const nl = (p.layout || '뉴스레터') === '뉴스레터', n = Math.max(media.length, paras.length);
+  let h = '';
+  for (let i = 0; i < n; i++) {
+    const m = media[i], t = paras[i];
+    if (m && t) h += `<figure class="st ${nl ? 'nl' + (i % 2 ? ' rev' : '') : 'bl'}">${mediaHtml([m])}<p>${esc(t)}</p></figure>`;
+    else if (m) h += `<figure class="st only">${mediaHtml([m])}</figure>`;
+    else h += `<p class="st-text">${esc(t)}</p>`;
+  }
+  return `<div class="story">${h}</div>`;
+}
 function renderDiary() {
   const list = sortByDate(posts.filter(p => p.kind === 'diary' || p.kind === 'photo'));
   $('#diaryList').innerHTML = list.length ? list.map(p => `<article class="card"><div class="body">
     <span class="row" style="gap:6px"><span class="tag">${esc(fmtDate(p.date) || '날짜 없음')}</span>${wxHtml(p)}</span><h3>${esc(p.title)}</h3>
     ${p.where ? `<p class="meta">${esc(p.where)}</p>` : ''}<p class="meta">${esc(KIND[p.kind])}${by(p)}</p>
-    ${p.desc ? `<div style="white-space:pre-wrap">${esc(p.desc)}</div>` : ''}
-    ${(p.media||[]).length ? `<div class="thumbs">${mediaHtml(p.media)}</div>` : ''}${actions(p)}</div></article>`).join('') : emptyBox('기록이 없어요', '오늘 가족과 뭘 했는지 남겨 보세요.', 'diary');
+    ${storyHtml(p)}${actions(p)}</div></article>`).join('') : emptyBox('기록이 없어요', '오늘 가족과 뭘 했는지 남겨 보세요.', 'diary');
 }
 function renderFamily() {
   $('#memberList').innerHTML = members.length ? members.map(m => `<article class="card"><div class="body">
@@ -473,6 +488,9 @@ function fieldHtml(f, val) {
   if (f.t === 'area') return `<label for="${id}">${f.l}${r}<textarea id="${id}" placeholder="${esc(f.ph||'')}"${req}>${esc(val)}</textarea></label>`;
   if (f.t === 'select') return `<label for="${id}">${f.l}${r}<select id="${id}">${f.opts.map(o => `<option value="${esc(o)}"${o===val?' selected':''}>${esc(o||'선택 안 함')}</option>`).join('')}</select></label>`;
   if (f.t === 'member') return `<label for="${id}">${f.l}${r}<select id="${id}"${req}><option value="">가족 선택</option>${members.map(m => `<option value="${esc(m.id)}"${m.id===val?' selected':''}>${esc(m.name)}</option>`).join('')}</select></label>${members.length ? '' : '<p class="err">먼저 "가족" 메뉴에서 가족을 등록해 주세요.</p>'}`;
+  if (f.t === 'layout') { const v = val || '뉴스레터'; return `<fieldset class="lay"><legend>${f.l} <small>(빈 줄로 문단을 나누면 사진마다 한 문단씩 붙어요)</small></legend><input type="hidden" id="${id}" value="${esc(v)}">
+    <button type="button" data-lay="뉴스레터" aria-pressed="${v === '뉴스레터'}"><span class="lp nl"><i></i><b></b><b></b><i></i></span>뉴스레터형<small>사진 옆에 글</small></button>
+    <button type="button" data-lay="블로그" aria-pressed="${v === '블로그'}"><span class="lp bl"><i></i><b></b><i></i><b></b></span>블로그형<small>사진 아래 글</small></button></fieldset>`; }
   if (f.t === 'geo') return `<div class="geo"><span>${f.l}</span><input type="hidden" id="${id}" value="${esc(val)}"><b id="geoTxt">${val ? '📍 저장됨' : '아직 없음'}</b><button type="button" class="ghost small" data-geonow="1">지금 위치 넣기</button>${val ? '<button type="button" class="ghost small" data-geoclear="1">빼기</button>' : ''}</div>`;
   if (f.t === 'birth') return `<label for="${id}">${f.l}${r}<input id="${id}" type="text" inputmode="numeric" autocomplete="bday" maxlength="10" placeholder="${esc(f.ph||'')}" value="${esc(String(val||'').replace(/-/g,''))}"${req}></label>`;
   const type = f.t === 'date' ? 'date' : f.t === 'url' ? 'url' : 'text';
@@ -571,6 +589,7 @@ document.addEventListener('click', async e => {
   if (t.id === 'addMember' || d.addmember) return openForm('member');
   if (d.cal) { calM += +d.cal; if (calM < 0) { calM = 11; calY--; } if (calM > 11) { calM = 0; calY++; } return renderCalendar(); }
   if (d.day) { calSel = d.day; return renderCalendar(); }
+  if (d.lay) { $('#f_layout').value = d.lay; t.parentElement.querySelectorAll('[data-lay]').forEach(x => x.setAttribute('aria-pressed', x === t)); return; }
   if (d.mcat) { mapCat = d.mcat; return renderMap(); }
   if (d.mapgo) return mapFocus(d.mapgo);
   if (t.id === 'checkHere') return checkHere(t);

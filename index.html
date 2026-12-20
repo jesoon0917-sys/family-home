@@ -138,6 +138,29 @@ table.hist th{font-size:13px;color:var(--sub);background:var(--soft)}
 .memtitle{margin:22px 0 10px;display:flex;align-items:baseline;gap:8px}
 .memtitle span{font-size:14px;color:var(--sub)}
 footer{padding-block:12px 20px;color:var(--sub);font-size:13px}
+/* 글 모양: 뉴스레터형 / 블로그형 */
+.story{display:flex;flex-direction:column;gap:18px;margin-top:4px}
+.st{margin:0;display:grid;gap:12px;align-items:center}
+.st img,.st video{width:100%;border-radius:18px;display:block;object-fit:cover;aspect-ratio:4/3;box-shadow:0 8px 20px rgba(91,42,69,.12)}
+.st p,.st-text{margin:0;white-space:pre-wrap;line-height:1.75;font-size:15.5px}
+.st.nl{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}
+.st.nl.rev img,.st.nl.rev video{order:2}
+.st.nl p{padding:4px 2px;border-left:3px solid var(--pink);padding-left:12px}
+.st.nl.rev p{border-left:0;border-right:3px solid var(--pink);padding-left:2px;padding-right:12px;text-align:right}
+.st.bl{grid-template-columns:1fr}
+.st.only{grid-template-columns:1fr}
+@media(max-width:380px){.st.nl{grid-template-columns:1fr 1fr;gap:10px}.st p{font-size:14px}}
+.lay{border:0;padding:0;margin:4px 0 0;display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.lay legend{font-size:14px;font-weight:600;margin-bottom:8px;padding:0}
+.lay legend small{font-weight:400;color:var(--sub)}
+.lay button{background:var(--soft);color:var(--ink);border-radius:18px;padding:12px;display:flex;flex-direction:column;align-items:center;gap:4px;font-size:15px;border:2px solid transparent;min-height:0}
+.lay button[aria-pressed="true"]{border-color:var(--plum);background:#fff}
+.lay button small{font-size:12px;color:var(--sub);font-weight:400}
+.lp{display:grid;gap:4px;width:84px;margin-bottom:4px}
+.lp i{display:block;height:20px;border-radius:5px;background:var(--pink)}
+.lp b{display:block;height:20px;border-radius:5px;background:repeating-linear-gradient(180deg,#d9c3cc 0 3px,transparent 3px 7px)}
+.lp.nl{grid-template-columns:1fr 1fr}
+.lp.bl{grid-template-columns:1fr}.lp.bl i{height:22px}.lp.bl b{height:10px}
 /* 날씨 */
 .wx{display:inline-flex;align-items:center;gap:4px;font-size:12.5px;color:#5a6fa8;background:#eef2fb;border-radius:99px;padding:2px 10px;width:fit-content}
 /* 가족 지도 */
