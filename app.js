@@ -493,7 +493,8 @@ async function react(postId, kind, value) {
   else await sb.from('reactions').upsert({ id, post_id: postId, user_id: me.id, user_name: myName, kind, value: String(value ?? '') });
   await loadAll(); if (openPostId) openPost(openPostId);
 }
-const HTABS = [['visits','진료 기록','health'],['history','과거 병력표','history'],['insurance','보험','insurance']];
+const MTABS = [['blood','혈액형'],['allergy','알레르기',1],['conditions','지병·수술',1],['meds','먹는 약'],['doctor','병원·주치의'],['contact','보호자 연락처'],['notice','꼭 알릴 것',1]]; // 가족 정보 항목
+const HTABS = [['visits','진료 기록','health'],['history','과거 병력','history'],...MTABS.map(([k,l]) => ['m_' + k, l, 'member']),['insurance','보험','insurance']];
 function renderHealth() {
   $('#healthTabs').innerHTML = HTABS.map(([k,l]) => `<button type="button" role="tab" data-htab="${k}" aria-selected="${k===healthTab}">${l}</button>`).join('');
   chips($('#healthFilter'), [['all','모두'], ...members.map(m => [m.id, m.name])], healthM, 'hm');
@@ -514,13 +515,14 @@ function renderHealth() {
       ${(p.media||[]).length > 1 || (p.media||[]).some(m => m.type === 'pdf') ? `<div class="thumbs">${mediaHtml(p.media.filter(m => m !== firstImage(p)))}</div>` : ''}
       ${actions(p)}</div></article>`).join('') + '</div>' : emptyBox('진료 기록이 없어요', '병원에 다녀오면 병원, 날짜, 진료 내용, 진료 의사를 남겨 두세요. 응급 카드에 최근 기록이 자동으로 붙어요.', 'health');
   } else if (healthTab === 'history') {
+    const rows = posts.filter(p => p.kind === 'history' && mids(p).some(who)).sort((a,b) => (b.when||'').localeCompare(a.when||''));
+    el.innerHTML = rows.length
+      ? `<div class="scroll"><table class="hist stack"><thead><tr><th>누구</th><th>언제</th><th>종류</th><th>병명·내용</th><th>병원</th><th>메모</th><th></th></tr></thead><tbody>${rows.map(p => `<tr><td><b>${esc(whoName(p))}</b></td><td>${esc(p.when||'')}</td><td>${esc(p.htype||'')}</td><td><b>${esc(p.title)}</b></td><td>${esc(p.hospital||'')}</td><td>${esc(p.note||'')}</td><td><button type="button" class="ghost small" data-edit="${esc(p.id)}">수정</button> <button type="button" class="ghost small" data-del="${esc(p.id)}">삭제</button></td></tr>`).join('')}</tbody></table></div>`
+      : emptyBox('적은 병력이 없어요', '수술, 입원, 큰 병을 적어 두면 응급할 때 도움이 돼요.', 'history');
+  } else if (healthTab.startsWith('m_')) {
+    const [k, l, alert] = MTABS.find(x => 'm_' + x[0] === healthTab);
     const ms = members.filter(m => who(m.id));
-    el.innerHTML = ms.map(m => {
-      const rows = posts.filter(p => p.kind === 'history' && hasM(p, m.id)).sort((a,b) => (b.when||'').localeCompare(a.when||''));
-      return `<div class="memtitle"><h3>${emojiOf(m)} ${esc(m.name)}</h3><span>${esc(m.relation||'')}</span></div>` + (rows.length
-        ? `<div class="scroll"><table class="hist stack"><thead><tr><th>언제</th><th>종류</th><th>병명·내용</th><th>병원</th><th>메모</th><th></th></tr></thead><tbody>${rows.map(p => `<tr><td>${esc(p.when||'')}</td><td>${esc(p.htype||'')}</td><td><b>${esc(p.title)}</b></td><td>${esc(p.hospital||'')}</td><td>${esc(p.note||'')}</td><td><button type="button" class="ghost small" data-edit="${esc(p.id)}">수정</button> <button type="button" class="ghost small" data-del="${esc(p.id)}">삭제</button></td></tr>`).join('')}</tbody></table></div>`
-        : `<p class="meta">아직 적은 병력이 없어요. <button type="button" class="ghost small" data-addfor="history:${esc(m.id)}">병력 추가</button></p>`);
-    }).join('') || emptyBox('가족을 먼저 등록해 주세요', '', '');
+    el.innerHTML = `<div class="mitems">${ms.map(m => `<div class="mitem"><div class="mwho">${emojiOf(m)} <b>${esc(m.name)}</b><span class="meta">${esc(m.relation||'')}</span></div><div class="mval${m[k] && alert ? ' alert' : ''}">${m[k] ? esc(m[k]) : '<span class="meta">아직 안 적었어요</span>'}</div><button type="button" class="ghost small" data-editmember="${esc(m.id)}">${m[k] ? '수정' : '적기'}</button></div>`).join('')}</div>` || emptyBox('가족을 먼저 등록해 주세요', '', '');
   } else {
     const list = posts.filter(p => p.kind === 'insurance' && who(p.member)).sort((a,b) => memberName(a.member).localeCompare(memberName(b.member)));
     el.innerHTML = list.length ? '<div class="grid">' + list.map(p => {
@@ -559,8 +561,7 @@ function renderEmergency() {
     <div><dt>보호자 연락처</dt>${v(m.contact)}</div>
     <div><dt>의사에게 꼭 알릴 것</dt>${v(m.notice,1)}</div>
    </dl>
-   <div class="hist"><h3>최근 병원 기록</h3>${hist.length ? `<ul>${hist.map(p => `<li><b>${esc(fmtDate(p.date))}</b> ${esc(p.hospital)}${p.dept ? ' ' + esc(p.dept) : ''}${p.diagnosis ? ' · ' + esc(p.diagnosis) : ''}${p.treatment ? ' · ' + esc(p.treatment) : ''}</li>`).join('')}</ul>` : '<p class="meta">아직 없어요.</p>'}</div>
-   ${pastHist.length ? `<div class="hist"><h3>과거 병력</h3><ul>${pastHist.map(p => `<li><b>${esc(p.when||'')}</b> ${esc(p.htype||'')} · ${esc(p.title)}${p.hospital ? ' (' + esc(p.hospital) + ')' : ''}</li>`).join('')}</ul></div>` : ''}
+   <div class="row" style="gap:8px;margin:4px 0 10px"><button type="button" class="ghost small" data-emgo="visits">진료 기록 보기</button><button type="button" class="ghost small" data-emgo="history">과거 병력 보기</button></div>
    <div class="hist"><h3>가입한 보험</h3>${ins.length ? `<ul class="inslist">${ins.map(p => `<li><span><b>${esc(p.title)}</b> <span class="meta">${esc(p.company||'')}${p.phone ? ' · ' + esc(p.phone) : ''}</span></span><span class="row" style="gap:6px">${(p.media||[]).filter(x => x.type === 'pdf' || x.type === 'image').slice(0,1).map(x => `<a class="btn ghost small" href="${esc(src(x))}" target="_blank" rel="noopener">약관</a>`).join('')}${claimBtn('small')}</span></li>`).join('')}</ul>` : '<p class="meta">아직 등록한 보험이 없어요.</p>'}<button type="button" class="ghost small" data-addfor="insurance:${esc(m.id)}">+ 보험 추가</button></div>
    <div class="note">위급하면 먼저 <b>119</b>에 전화하세요. 이 카드는 가족이 적은 정보라 의료진 확인이 필요해요.</div>
   </div>`;
@@ -791,7 +792,7 @@ let delArm = null;
 document.addEventListener('click', async e => {
   const t = e.target.closest('button,img,video'); if (!t) return;
   const d = t.dataset;
-  if (t.id === 'addBtn') { if (route === 'album' || route === 'home') return writePost(null); return openForm(route === 'health' ? (HTABS.find(x => x[0] === healthTab) || HTABS[0])[2] : route === 'places' ? 'place' : 'diary'); }
+  if (t.id === 'addBtn') { if (route === 'album' || route === 'home') return writePost(null); return openForm(route === 'health' ? ((HTABS.find(x => x[0] === healthTab) || HTABS[0])[2].replace('member', 'health')) : route === 'places' ? 'place' : 'diary'); }
   if (t.id === 'openEm') { location.hash = 'emergency'; return; }
   if (t.id === 'addMember' || d.addmember) return openForm('member');
   if (d.cal) { calM += +d.cal; if (calM < 0) { calM = 11; calY--; } if (calM > 11) { calM = 0; calY++; } return renderCalendar(); }
@@ -799,6 +800,7 @@ document.addEventListener('click', async e => {
   if (d.caltoday) { const n = new Date(); calY = n.getFullYear(); calM = n.getMonth(); calSel = today(); return renderCalendar(); }
   if (d.whopick) { t.classList.toggle('on'); t.setAttribute('aria-pressed', t.classList.contains('on')); const g = t.parentElement; $('#' + d.for).value = [...g.querySelectorAll('[data-whopick].on')].map(x => x.dataset.whopick).join(','); return; }
   if (d.whoall) { const g = t.parentElement, all = [...g.querySelectorAll('[data-whopick]')], turn = all.some(x => !x.classList.contains('on')); all.forEach(x => { x.classList.toggle('on', turn); x.setAttribute('aria-pressed', turn); }); $('#' + d.whoall).value = turn ? all.map(x => x.dataset.whopick).join(',') : ''; return; }
+  if (d.emgo) { healthTab = d.emgo; healthM = emM; location.hash = 'health'; renderHealth(); return; }
   if (d.addopt) { const b = $('#' + d.addopt + '_add'); b.hidden = !b.hidden; if (!b.hidden) b.querySelector('input').focus(); return; }
   if (d.addok) { const b = $('#' + d.addok + '_add'), inp = b.querySelector('input'), v = inp.value.trim(), sel = $('#' + d.addok); if (!v) return inp.focus();
     let o = [...sel.options].find(x => x.value === v); if (!o) { o = new Option(v, v); const etc = [...sel.options].find(x => x.value === '기타'); sel.insertBefore(o, etc || null); }
@@ -848,7 +850,7 @@ document.addEventListener('click', async e => {
   }
   if (d.hm) { healthM = d.hm; return renderHealth(); }
   if (d.htab) { healthTab = d.htab; return renderHealth(); }
-  if (t.id === 'healthAdd') { const k = (HTABS.find(x => x[0] === healthTab) || HTABS[0])[2]; openForm(k); const sel = $('#f_member'); if (sel && healthM !== 'all') sel.value = healthM; return; }
+  if (t.id === 'healthAdd') { let k = (HTABS.find(x => x[0] === healthTab) || HTABS[0])[2]; if (k === 'member') { const m = members.find(x => x.id === healthM); if (m) return openForm('member', m); k = 'health'; } if (healthM !== 'all') prefill = { member: healthM }; openForm(k); const sel = $('#f_member'); if (sel && sel.tagName === 'SELECT' && healthM !== 'all') sel.value = healthM; return; }
   if (d.addfor) { const [k, mid] = d.addfor.split(':'); openForm(k); const sel = $('#f_member'); if (sel) sel.value = mid; return; }
   if (d.rate) {
     const [pid, n] = d.rate.split(':'); const stars = Number(n);

@@ -375,6 +375,11 @@ i.ev{background:#d9789a}i.bd{background:#e0a24a}i.hp{background:#9a72b5}
 .wr-meta{display:flex;flex-wrap:wrap;gap:8px 14px;align-items:center}.wr-cal{display:flex;gap:6px;width:100%}.wr-cal[hidden]{display:none}.wr-cal input{flex:1;min-height:40px}
 .addsel{display:flex;gap:6px;align-items:center}.addsel select{flex:1}.addsel button{white-space:nowrap;width:auto}.addopt{display:flex;gap:6px;margin-top:6px}.addopt[hidden]{display:none}.addopt input{flex:1}.addopt button{width:auto}
 .whopick{display:flex;flex-wrap:wrap;gap:6px;margin:4px 0 10px}.whopick button{width:auto;min-height:38px;padding:0 14px;border-radius:999px;background:var(--card);color:var(--ink);border:1.5px solid var(--line);font-size:14px}.whopick button.on{background:var(--plum);color:#fff;border-color:var(--plum)}.whopick button.ghost{border-style:dashed}
+.mitems{display:flex;flex-direction:column;gap:10px}.mitem{display:grid;grid-template-columns:minmax(110px,160px) 1fr auto;gap:12px;align-items:center;background:var(--card);border:1px solid var(--line);border-radius:18px;padding:14px 16px}.mwho{display:flex;flex-wrap:wrap;align-items:baseline;gap:4px 6px}.mval{white-space:pre-wrap;font-size:16px}.mval.alert{color:#b3263e;font-weight:700}
+@media (max-width:520px){.mitem{grid-template-columns:1fr auto}.mval{grid-column:1/-1;grid-row:2}}
+#healthTabs{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none}#healthTabs button{white-space:nowrap;flex:none}
+.hist.stack td:first-child,.hist.stack th:first-child,.hist.stack th{white-space:nowrap}
+.hist.stack td:last-child button{white-space:nowrap}
 </style>
 </head>
 <body>
@@ -420,7 +425,7 @@ i.ev{background:#d9789a}i.bd{background:#e0a24a}i.hp{background:#9a72b5}
  </section>
 
  <section id="v-health" hidden>
-  <div class="head"><div><h2>건강</h2><p>진료 기록, 과거 병력, 보험을 가족별로 모아 둬요.</p></div><button type="button" id="healthAdd">+ 추가</button></div>
+  <div class="head"><div><h2>건강</h2><p>항목을 먼저 고르고, 그 안에서 가족을 골라 보세요.</p></div><button type="button" id="healthAdd">+ 추가</button></div>
   <div class="sos" style="margin-bottom:18px">
    <div class="row" style="justify-content:space-between"><h2>응급 카드</h2><span class="pill">위급하면 먼저 119</span></div>
    <p>혈액형, 알레르기, 먹는 약을 한 화면에. 의사 선생님께 그대로 보여 드리세요.</p>
